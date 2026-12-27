@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es-AR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-@SCRIPT@'; base-uri 'none'; form-action 'none'">
+<title>Jarvis · Cuánto cambia un cursor</title>
+<style>
+:root{color-scheme:dark;--paper:#0a111a;--line:#344252;--fog:#b5c5d6;--mint:#72e6c9;--warm:#ffb396}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:#f1f4f8;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1190px;margin:auto;padding:2rem 3vw}header,.row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+small,.label{font:600 13px/1.4 ui-monospace,monospace;color:var(--mint);letter-spacing:.06em}
+h1{font-size:clamp(1.72rem,4vw,2.7rem);letter-spacing:-.035em;line-height:1.1;margin:.85rem 0}
+p{color:var(--fog);margin:.65rem 0 1rem}button{font:600 14px/1.4 system-ui,sans-serif;background:#172433;border:1px solid var(--line);color:#eef4ff;border-radius:9px;padding:.6rem .8rem;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}button[aria-pressed=true]{background:var(--mint);color:#072021;border-color:var(--mint)}
+.grid{display:grid;grid-template-columns:minmax(0,1.54fr) minmax(305px,1fr);gap:1rem;margin:1.4rem 0 1rem}
+article,aside{border-radius:14px;background:#111c29;padding:1.1rem;border:1px solid var(--line);min-width:0}
+#bounds{position:relative;background:white;margin:1rem auto .65rem;max-width:800px}
+#picture{display:block;width:100%;aspect-ratio:4/3}
+#area{position:absolute;border:2px solid #ea5927;box-shadow:0 0 0 1px #fff;pointer-events:none}
+#zoom{position:relative;overflow:hidden;border-radius:7px;height:116px;background:white;margin:.65rem 0}
+#detail{position:absolute;left:50%;top:50%;width:3200px;height:2400px;max-width:none;image-rendering:pixelated}
+#fact{font-size:1.15rem;color:#f1f4fa;font-weight:650}#mapping{margin:.85rem 0}
+#explain,footer,#hash,#foot{font-size:.865rem;color:var(--fog);overflow-wrap:anywhere}
+#hash{font:12px ui-monospace,monospace}
+.output{display:flex;justify-content:space-between;gap:.6rem;align-items:center;border-bottom:1px solid var(--line);padding:.55rem 0;font-size:.86rem}
+code{color:var(--mint);font-weight:650;font-size:.98rem;overflow-wrap:anywhere}code.bad{color:var(--warm)}
+#ref[hidden],#area[hidden]{display:none}#cases{justify-content:flex-start}#question{margin:0;max-width:75ch}
+#options{display:flex;gap:.4rem;flex-wrap:wrap}#toggle{cursor:pointer}footer{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}
+@media(max-width:775px){.grid{grid-template-columns:1fr;gap:.7rem;margin-top:1rem}main{padding:1rem}article,aside{padding:.9rem}button{font-size:.84rem;padding:.55rem .65rem}#question{font-size:.89rem}#zoom{height:114px}.output{font-size:.83rem}}
+</style></head><body><main>
+<header><small>JARVIS / PRUEBA CRUZADA</small><small>INKLING · MLX 24 Y 25</small></header>
+<h1>¿Dónde se fueron las coordenadas?</h1>
+<p>Alterná los cuadros A y B. En cada ensayo cambia una sola imagen, y siempre en la zona donde se ve el cursor de texto.</p>
+<div class="row" id="cases"><button id="scene0">01 · Nota</button><button id="scene1">02 · Buscar y reemplazar</button></div>
+<section class="grid"><article>
+<div class="row"><span class="label" id="label"></span><div id="options"><button id="a">A</button><button id="b">B</button><button id="ref">Último cuadro común</button></div></div>
+<div id="bounds"><img alt="Imagen original de la sesión" id="picture" width="800" height="600" style="height:auto"><i id="area"></i></div>
+<div id="hash"></div><p id="explain"></p>
+<small>EL PEDIDO</small><p id="question"></p>
+</article><aside>
+<div class="row"><small>SEGUNDA VISTA · 4×</small><button id="toggle">Alternar A/B</button></div>
+<div id="zoom"><img id="detail" alt="Región ampliada de la segunda vista"></div>
+<div aria-live="polite"><div id="fact"></div><p id="foot"></p>
+<small>ÚLTIMA RESPUESTA DEL MODELO</small><div id="mapping"></div></div>
+<p id="previous"></p><p id="meaning"></p>
+</aside></section>
+<footer>Reproducción de imágenes fijas, sin mouse ni teclado conectados al modelo. El recuadro naranja es solo del visor. No formó parte de la entrada. P y Q usan orden de presentación inverso. Cada solicitud conserva como historia la salida pública de esa misma corrida. Los dos ejemplos se eligieron después de observar los fallos; no miden su frecuencia general. No hay audio ni conexión de red.</footer></main>
+<script type="application/json" id="data">@DATA@</script>
+<script>
+"use strict";
+const by=id=>document.getElementById(id),all=JSON.parse(by("data").textContent);
+let scene=0,variant=0,common=false;
+function show(){
+ const row=all.data[scene], label=variant?"B":"A", ref=row.frames[variant], original=ref[1], key=common?ref[2]:original;
+ by("label").textContent=common?"03 · IGUAL EN A Y B":"02 · IMAGEN "+label;
+ for(const [button,on] of [["scene0",!scene],["scene1",!!scene],["a",!common&&!variant],["b",!common&&!!variant],["ref",common]])by(button).setAttribute("aria-pressed",String(on));
+ by("ref").hidden=!scene;
+ const url=k=>"data:image/jpeg;base64,"+all.pool[k];
+ by("picture").src=url(key);by("detail").src=url(original);
+ by("hash").textContent="800 × 600 · SHA-256 "+key.slice(0,16)+"…";
+ by("explain").textContent=common?"En los dos casos llegó exactamente esta imagen al final. La ampliación sigue mostrando el cuadro anterior "+label+".":"El recuadro señala el único lugar donde difieren los píxeles de las dos versiones del segundo JPEG.";
+ const [x,y,r,b]=row.box; by("area").hidden=common;
+ Object.assign(by("area").style,{left:(x-5)/8+"%",top:(y-4)/6+"%",width:(r-x+10)/8+"%",height:(b-y+8)/6+"%"});
+ by("detail").style.transform="translate("+(-2*(x+r))+"px,"+(-2*(y+b))+"px)";
+ by("fact").textContent=label+" · "+row.pixels+" píxeles distintos de 480.000";
+ by("foot").textContent="Región de "+(r-x)+" × "+(b-y)+" px. Diferencia máxima de "+row.max+" sobre 255 en un canal de color.";
+ by("question").textContent=row.prompt;
+ const map=by("mapping");map.replaceChildren();
+ for(const [id,who] of [["AP","24 · P"],["BP","25 · P"],["BQ","25 · Q"],["AQ","24 · Q"]]){
+   const line=document.createElement("div"),name=document.createElement("span"),code=document.createElement("code");
+   line.className="output";name.textContent="Motor "+who;code.textContent=row.replies[id][variant].at(-1);
+   if(/^(CLICK|DOUBLE)$/.test(code.textContent))code.className="bad";
+   line.append(name,code);map.append(line)
+ }
+ const prior=Object.values(row.replies).flat().map(z=>z.slice(0,-1).join(" → "));
+ by("previous").textContent=new Set(prior).size===1?"Mismas respuestas previas: "+prior[0]+".":"Las respuestas anteriores difieren entre las corridas.";
+ by("meaning").textContent=scene?"El cambio está en la segunda imagen. La tercera es idéntica. La historia visual también influye en la respuesta final.":"Un DOUBLE sin posición no indica dónde hacer doble clic. El ejecutor no inventa coordenadas.";
+}
+for(let i=0;i<2;i++){
+ by("scene"+i).onclick=()=>{scene=i;variant=0;common=false;show()};
+ by(i?"b":"a").onclick=()=>{variant=i;common=false;show()}
+}
+by("ref").onclick=()=>{common=!common;show()};
+by("toggle").onclick=()=>{variant=1-variant;show()};show()
+</script></body></html>

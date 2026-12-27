@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-@SCRIPT@'; base-uri 'none'; form-action 'none'">
+<title>Jarvis · Laboratorio de escritorio</title>
+<style>
+:root{color-scheme:dark;--bg:#09121c;--panel:#131f2d;--edge:#2b3c50;--txt:#edf4fa;--dim:#adc0d2;--green:#69ebcb;--red:#ffab8b;--blue:#a6c8ff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--txt);background:var(--bg);font:15px/1.45 system-ui, sans-serif}
+main{max-width:1280px;margin:auto;padding:2rem 2.5rem 1rem}
+header,.bar,.line,.head{display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+header{margin-bottom:1.65rem}
+h1,h2,p{margin:0}h1{font-size:1.36rem;line-height:1.25}h2{font-size:1rem}
+.eyebrow,small{letter-spacing:.105em;text-transform:uppercase;font-size:.73rem;font-weight:720;color:var(--green)}
+p,.dim,footer{color:var(--dim)}
+small{color:var(--dim)}
+button,select{font:inherit;font-weight:560;border:1px solid var(--edge);background:var(--panel);color:var(--txt);border-radius:9px;padding:.64em .85em;cursor:pointer}
+button:hover,select:hover{border-color:var(--dim)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green)}
+select{max-width:100%}
+#catalog{max-width:48%;min-width:240px}
+#play{min-width:102px;background:var(--green);color:#101c26;border:0;font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,32%);gap:1.25rem;align-items:start}
+.screen,.panel{border-radius:14px;background:var(--panel);border:1px solid var(--edge);overflow:hidden}
+.screen .bar,.panel{padding:1rem 1.2rem}
+#picture{background:#060d14;position:relative;aspect-ratio:4/3}
+#frame{object-fit:contain;width:100%;height:100%;display:block}
+#pointer{position:absolute;transform:translate(-50%,-50%);width:3.5%;aspect-ratio:1;border-radius:50%;border:3px solid #e63726;background:#fc553329;box-shadow:0 0 0 2px #fff9;pointer-events:none}
+.controls{padding:.8rem 1.2rem 1.1rem}
+#time,.line,code,.badge{font-variant-numeric:tabular-nums}
+.line{margin:.3rem 0;color:var(--dim);font-size:.83rem}
+input{width:100%;accent-color:var(--green);margin:.7rem 0 1rem;cursor:pointer}
+#result{margin:.25rem 0 .85rem;font-size:.94rem}
+.badge{font-weight:700;font-size:.8rem;color:var(--green)}
+.fail,.partial{color:var(--red)}
+#request{margin:.4rem 0 1.2rem;font-size:1.07rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#eventlist{padding-top:.5rem;max-height:318px;overflow:auto;scrollbar-color:var(--edge) transparent;scrollbar-width:thin}
+.event{border:0;border-top:1px solid var(--edge);width:100%;border-radius:0;display:grid;grid-template-columns:50px 1fr;text-align:left;gap:.5rem;font-size:.88rem;font-weight:400;padding:.6rem .2rem;overflow-wrap:anywhere}
+.event span:first-child{font-variant-numeric:tabular-nums;color:var(--dim);font-size:.82rem}
+.active{background:#1d3b48}
+.kbd{font:600 .88rem/1.35 ui-monospace,monospace;color:var(--blue)}
+.warn{color:var(--red)}.green{color:var(--green)}
+.rule{height:1px;background:var(--edge);margin:1rem 0}
+#signals{display:flex;flex-wrap:wrap;font-size:.8rem;color:var(--dim);gap:.4rem 1rem}
+#help{font-size:.9rem;margin-top:1rem}
+footer{font-size:.78rem;margin:1.5rem 0 .5rem}
+#time{white-space:nowrap}
+#jump{font-size:.84rem}
+#lag{font-size:.84rem;min-height:1.4em;margin-top:.35rem}
+#closed{font-size:.86rem;margin-top:.45rem;color:var(--blue)}
+#final{font-size:.84rem}
+.decision-bar{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem}
+#strip{display:flex;gap:.5rem;overflow-x:auto;margin:.5rem 0;padding:2px}
+#strip button{padding:.3rem;min-width:105px;max-width:155px;flex:1;color:var(--dim);font-size:.76rem}
+#strip button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+#strip img{display:block;width:100%;aspect-ratio:4/3;border-radius:4px;margin-bottom:.24rem}
+#film small{letter-spacing:.06em}
+#recall{font-size:.84rem}
+#zoom{padding:.25rem .5rem;white-space:nowrap;font-size:.82rem}
+#zoom[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+#pan{overflow:auto;max-height:min(76vh,900px)}
+#pan:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+#pan.enlarge #picture{width:max(140%,800px)}
+#pan.enlarge{overscroll-behavior:contain}
+.screen .line{flex-wrap:wrap;gap:.4rem}
+@media(max-width:920px){main{padding:1.2rem}.grid{grid-template-columns:1fr}.panel{padding:1rem}#eventlist{max-height:240px}}
+@media(max-width:660px){header{align-items:stretch;flex-direction:column}#catalog{max-width:100%}.bar{flex-wrap:wrap}main{padding:.75rem}button,select{font-size:.84rem;padding:.5rem}.controls,.screen .bar{padding:.65rem}#play{min-width:86px}.line{font-size:.75rem}h1{font-size:1.1rem}}
+#chapters{display:flex;gap:.45rem;margin:-.6rem 0 1.2rem;flex-wrap:wrap}
+#chapters[hidden],#target[hidden]{display:none}
+#chapters button{display:flex;align-items:center;gap:.42rem;padding:.43em .77em;font-size:.85rem;border-radius:1.4em;color:var(--dim)}
+#chapters button[aria-current=true]{background:#163632;color:var(--green);border-color:var(--green)}
+#chapters button span{opacity:.75;font-variant-numeric:tabular-nums}
+#target{text-align:left;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35em;width:100%;color:var(--green);background:#112d2c;margin-top:.7rem;padding:.54em .8em;font-size:.88rem;border-color:#36625f}
+#target:hover{border-color:var(--green)}
+#target time{color:var(--txt);font-variant-numeric:tabular-nums}
+@media(max-width:660px){#chapters{gap:.37rem;margin-bottom:.85rem}#chapters button{font-size:.79rem}#catalog{width:100%}}
+@media(min-width:921px){
+  main{padding-top:1.05rem}
+  header{margin-bottom:1.12rem}
+  #chapters{margin:0 0 .72rem}
+  .controls{padding:.45rem 1rem .7rem}
+  .screen .bar{padding:.48rem 1rem}
+  .controls .bar{padding:0}
+  .line{margin:.2rem 0}
+  button,select{padding:.44rem .7rem}
+  #lag{overflow-wrap:anywhere}
+  input{margin:.45rem 0 .65rem}
+  #pan{background:#07111b}
+  #pan:not(.enlarge) #picture{max-width:max(396px,calc((100vh - 350px)*4/3));margin-inline:auto}
+  #film{margin-top:.8rem}
+}
+#signals{margin-top:.5rem}
+#lag{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="eyebrow">Jarvis &nbsp;/&nbsp; Realtime Engine</div><h1>Lo que vio y lo que hizo</h1></div>
+<select id="catalog" aria-label="Elegí un ensayo"></select>
+</header>
+<nav id="chapters" aria-label="Capítulos de la demostración" hidden></nav>
+<div class="grid">
+<section class="screen">
+<div class="bar"><h2 id="title"></h2><select id="view" aria-label="Vista"><option value="live">Pantalla del ensayo</option><option value="input">Imagen usada para decidir</option></select></div>
+<div id="pan" tabindex="0" aria-label="Imagen del ensayo; se puede ampliar y desplazar"><div id="picture"><img id="frame" alt="Pantalla del escritorio aislado"><div hidden id="pointer"></div></div></div>
+<div class="controls">
+<div class="line"><span id="obs"></span><button id="zoom" type="button" aria-controls="pan" aria-pressed="false">Ampliar</button><span id="time"></span></div>
+<p id="lag"></p>
+<input id="progress" type="range" min="0" step="1" value="0" aria-label="Instante del ensayo">
+<div class="bar"><button id="play">Reproducir</button><button id="prev" aria-label="Evento anterior">‹ Anterior</button><button id="next" aria-label="Evento siguiente">Siguiente ›</button>
+<select id="speed" aria-label="Velocidad"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+<div id="film" hidden><small>Vistas de esta decisión · tocá para ampliar sin avanzar</small><div id="strip"></div></div>
+</div>
+</section>
+<aside>
+<section class="panel">
+<div class="head"><small>Resultado final</small><span class="badge" id="verdict"></span></div>
+<p id="result"></p>
+<button type="button" id="target" hidden></button>
+<div id="signals"></div>
+<p id="closed"></p>
+<div class="decision-bar"><button type="button" id="jump">Siguiente decisión</button><button type="button" id="recall" hidden>Ver memoria</button><button type="button" id="final">Ver final</button></div>
+<div class="rule"></div>
+<small>Instrucción vigente</small><div id="request"></div>
+<div class="head"><h2>Eventos</h2><small>Segundos</small></div>
+<div id="eventlist"></div>
+</section>
+<p id="help">Elegí un evento para saltar a ese instante. El círculo marca un clic ya enviado, no una pista para el modelo. «DONE» es lo que dijo el modelo; la evaluación se hizo por separado.</p>
+</aside>
+</div>
+<footer>Reproducción local · Sin conexión, micrófono ni control de tu equipo · <span id="meta"></span></footer>
+</main>
+<script type="application/json" id="records">@DATA@</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el("records").textContent);
+// Apply the same lossless byte splices verified by the Python packager.
+for(const [key,chunk] of Object.entries(data.pool)){
+  if(!Array.isArray(chunk))continue;
+  const [source,a,b,insert]=chunk,old=atob(data.pool[source]);
+  if(a<0||b<0||a+b>old.length)throw Error("Invalid frame overlap");
+  data.pool[key]=btoa(old.slice(0,a)+atob(insert)+old.slice(old.length-b));
+}
+let trial, images, moment=0, raf=0, lastTs=0, active=-2, events=[], imageHash="";
+let stripKey="", pinned=null;
+function linked(ev){
+  return ev[1]==="result"&&ev[2].reason==="stop"&&["changes","memory","earlier"].some(k=>ev[2][k]?.length);
+}
+function film(detail,obs,id){
+  const key=detail&&obs?String(id):"";
+  if(stripKey===key)return;
+  stripKey=key;pinned=null;
+  const strip=el("strip");strip.replaceChildren();
+  el("film").hidden=!key;
+  if(!key)return;
+  const refs=[];
+  for(const [k,name] of [["earlier","Cambio anterior"],["memory","Antes de actuar"],["changes","Cambio"]]){
+    for(const idx of detail[k]||[])refs.push([name,images.get(idx)]);
+  }
+  refs.sort((a,b)=>a[1][1]-b[1][1]);
+  refs.push(["Actual",obs]);
+  for(const [name,snap] of refs){
+    const b=document.createElement("button"),img=document.createElement("img");
+    img.src="data:image/jpeg;base64,"+data.pool[snap[2]];img.alt="";
+    b.type="button";b.dataset.frame=String(snap[1]);b.title="Cuadro "+snap[1];
+    b.append(img,document.createTextNode(name+" · "+short(snap[0])+" s"));
+    b.onclick=()=>{pause();el("view").value="input";pinned=snap;render(moment);};
+    strip.append(b);
+  }
+}
+function short(t){return (t/1000).toFixed(2)}
+function displayName(k,p){
+  switch(k){
+    case "input":return p.kind==="draft"?"Escribiendo · pausa":p.kind==="commit"?"Pedido confirmado":"Freno";
+    case "revision":return p.reason==="link"?"La conexión se atrasó":p.reason==="scene"?"Cambio de pantalla":"Cambio de orden";
+    case "stalled":return "Enlace en pausa";
+    case "resumed":return "Enlace recuperado";
+    case "cancel_ack":return "Cancelación recibida";
+    case "discard":case "superseded":return "Propuesta descartada";
+    case "bound":return "Imagen actualizada · "+p.idx;
+    case "ask":return p.reserved_idx?"Confirmada · "+p.reserved_idx+" = "+p.idx:"Consulta "+p.id+" · imagen "+p.idx;
+    case "reserve":return "Cálculo provisional · "+p.idx;
+    case "withdraw":return "Borrador retirado";
+    case "retired":return "Descarte confirmado";
+    case "prime":return "Preparación de borrador · "+p.id;
+    case "first":return "Primer fragmento";
+    case "execute":return p.op==="DONE"?"Señal de fin":p.op==="WAIT"?"Espera":"Envío de entrada";
+    case "orientation":return "Lectura inicial · sin entrada";
+    case "reconsider":return "Revisión sin entrada · "+({verify:"primer DONE",length:"límite",invalid:"formato"}[p.review[0]]||p.review[0]);
+    case "result":{
+      const provider=({mlx:"Inkling · MLX",ollama:"Inkling · Chat",chat:"Inkling · Chat",compatible:"Inkling · SSE",sse:"Inkling · SSE",reference:"MiniCPM-o"})[p.adapter];
+      const result=p.reason==="prepared"?"Borrador procesado · sin salida":p.text!==null&&p.text!==undefined?p.text.replace(/\n/g," ↵ "):"Respuesta: "+p.reason;
+      return (provider?provider+" → ":"")+result;
+    }
+    case "interrupted":return "Freno local · "+(p.characters_sent||0)+" caracteres enviados";
+    case "idle":return p.observe?"Sigue observando · "+p.observe:"En espera";
+    case "wake":return "Cambio sostenido · imagen "+p.new;
+    case "end":return "Fin · "+({done:"modelo",budget:"límite de pasos",invalid:"formato inválido",stopped:"freno",unfinished:"respuesta incompleta"}[p.reason]||p.reason);
+    default:return null;
+  }
+}
+function atTime(arr,t){
+  let lo=0,hi=arr.length;
+  while(lo<hi){let m=(lo+hi)>>1;if(arr[m][0]<=t)lo=m+1;else hi=m;}
+  return lo-1;
+}
+function render(t){
+  moment=Math.min(trial.duration,Math.max(0,t));
+  el("progress").value=moment;
+  el("time").textContent=short(moment)+" / "+short(trial.duration)+" s";
+  const n=atTime(events,moment);
+  let goal=trial.goal,obs=null,pointer=null,id=null,decision=null,received=null,detail=null;
+  for(let i=0;i<=n;i++){
+    const [ts,k,p]=events[i];
+    if(k==="input")goal=p.kind==="stop"?"En pausa":p.text||"En pausa";
+    if(k==="ask"||k==="bound"||k==="reserve"){obs=images.get(p.reserved_idx||p.idx);id=p.id;decision=null;received=null;detail=null;}
+    if(k==="result"&&p.id===id){decision=displayName(k,p);received=ts;detail=linked(events[i])?p:null;}
+    if((k==="withdraw"||k==="discard"||k==="revision"||k==="superseded")&&p.id===id){decision="Retirada";received=ts;detail=null;}
+    if(k==="reconsider"&&p.id===id)decision=displayName(k,p);
+    if(k==="execute"&&["CLICK","DOUBLE","RIGHT"].includes(p.op)&&moment-ts<700)pointer=p.args;
+  }
+  el("request").textContent=goal||"Esperando la primera orden…";
+  el("lag").textContent=obs?(decision!==null?decision+" · "+short(received-obs[0])+" s desde la imagen":"Última imagen consultada hace "+short(moment-obs[0])+" s"):"Sin consulta todavía";
+  film(detail,obs,id);
+  const used=el("view").value==="input"&&(pinned||obs);
+  const frame=used||trial.frames[Math.max(0,atTime(trial.frames,moment))];
+  for(const b of el("strip").children)b.setAttribute("aria-pressed",String(!!used&&b.dataset.frame===String(frame[1])));
+  if(frame[2]!==imageHash){imageHash=frame[2];el("frame").src="data:image/jpeg;base64,"+data.pool[imageHash];}
+  el("obs").textContent=used?"Consulta "+id+" · cuadro "+frame[1]+" · "+short(frame[0])+" s":"Cuadro "+frame[1]+" · "+short(frame[0])+" s";
+  el("pointer").hidden=!pointer||!!used;
+  if(pointer){el("pointer").style.left=100*pointer[0]/800+"%";el("pointer").style.top=100*pointer[1]/600+"%";}
+  if(active!==n){
+    const box=el("eventlist"),node=box.children[n];
+    if(box.children[active])box.children[active].classList.remove("active");
+    if(node){node.classList.add("active");box.scrollTop=Math.max(0,node.offsetTop-box.children[0].offsetTop-box.clientHeight/2);}
+    else box.scrollTop=0;
+    active=n;
+  }
+}
+function pause(){if(raf)cancelAnimationFrame(raf);raf=0;el("play").textContent="Reproducir";}
+function seek(t){pause();pinned=null;render(t)}
+function loop(ts){
+  const advance=(ts-lastTs)*Number(el("speed").value);lastTs=ts;render(moment+advance);
+  if(moment>=trial.duration)pause();else raf=requestAnimationFrame(loop);
+}
+function play(){
+  if(raf){pause();return;}
+  if(moment>=trial.duration)render(0);
+  el("play").textContent="Pausa";lastTs=performance.now();raf=requestAnimationFrame(loop);
+}
+function load(i){
+  pause();trial=data.cases[i];active=-2;
+  el("catalog").value=String(i);
+  for(const button of el("chapters").children){
+    button.setAttribute("aria-current",String(button.dataset.chapter===trial.chapter));
+  }
+  const target=el("target");target.hidden=!trial.cue;
+  if(trial.cue){
+    const [instant,title]=trial.cue, label=document.createElement("span"),stamp=document.createElement("time");
+    label.textContent="↳ "+title;stamp.textContent=short(instant)+" s";
+    target.replaceChildren(label,stamp);
+    target.onclick=()=>{el("view").value="live";seek(instant);};
+  }else{target.replaceChildren();target.onclick=null;}
+  zoom(false);
+  el("view").value="live";stripKey="new";pinned=null;
+  el("progress").max=trial.duration;el("title").textContent=trial.title;
+  el("verdict").textContent={ok:"Logrado",fail:"No logrado",partial:"Parcial"}[trial.status];
+  el("verdict").className="badge "+trial.status;
+  el("result").textContent=trial.why;
+  el("closed").textContent="Cierre: "+({done:"el modelo dijo DONE",budget:"límite de pasos",invalid:"formato inválido",stopped:"freno del operador",unfinished:"respuesta incompleta",offline:"enlace interrumpido"}[trial.closed]||trial.closed);
+  el("signals").textContent=trial.frames.length+" cuadros"+(trial.local?" ("+trial.local+" solo locales)":"")+" · "+trial.queries+" consultas · "+trial.hz+" Hz";
+  el("meta").textContent=trial.model+" · "+trial.mode+" · "+trial.fingerprint.slice(0,12);
+  images=new Map(trial.frames.map(r=>[r[1],r]));
+  events=trial.events.filter(r=>displayName(r[1],r[2])!==null);
+  el("recall").hidden=!events.some(linked);
+  const list=el("eventlist");list.replaceChildren();
+  for(const [t,k,p] of events){
+    const b=document.createElement("button"),stamp=document.createElement("span"),desc=document.createElement("span");
+    b.className="event";stamp.textContent=short(t);
+    desc.textContent=displayName(k,p);
+    if(k==="result")desc.className="kbd";
+    if(["revision","discard","interrupted","superseded","reconsider"].includes(k))desc.className="warn";
+    if(k==="bound")desc.className="green";
+    b.append(stamp,desc);b.onclick=()=>seek(t);list.append(b);
+  }
+  render(0);
+}
+const groups=new Map();
+data.cases.forEach((c,i)=>{
+  let dest=el("catalog");
+  if(c.chapter){
+    if(!groups.has(c.chapter)){
+      const group=document.createElement("optgroup"),button=document.createElement("button");
+      group.label=c.chapter;groups.set(c.chapter,group);dest.append(group);
+      button.type="button";button.textContent=c.chapter;button.dataset.chapter=c.chapter;
+      button.onclick=()=>load(i);el("chapters").append(button);
+    }
+    dest=groups.get(c.chapter);
+  }
+  dest.append(new Option(/^\d+\s+·/.test(c.title)?c.title:(i+1)+" · "+c.title,String(i)));
+});
+for(const b of el("chapters").children){
+  const count=document.createElement("span");count.textContent=groups.get(b.dataset.chapter).children.length;
+  b.append(count);
+}
+el("chapters").hidden=!groups.size;
+el("catalog").onchange=()=>load(Number(el("catalog").value));
+function zoom(big){
+  const pane=el("pan"),button=el("zoom");
+  pane.classList.toggle("enlarge",big);
+  pane.scrollLeft=pane.scrollTop=0;
+  button.setAttribute("aria-pressed",String(big));
+  button.textContent=big?"Ajustar":"Ampliar";
+}
+el("zoom").onclick=()=>{pause();zoom(!el("pan").classList.contains("enlarge"));};
+el("pan").onkeydown=e=>e.stopPropagation();
+el("view").onchange=()=>{pinned=null;render(moment);};
+el("recall").onclick=()=>{
+  const e=events.find(row=>row[0]>moment+.01&&linked(row))||events.find(linked);
+  if(!e)return;el("view").value="input";seek(e[0]);
+};
+el("progress").oninput=e=>seek(Number(e.target.value));
+el("play").onclick=play;
+el("jump").onclick=()=>{
+  const i=events.findIndex(row=>row[0]>moment+0.01&&["result","interrupted","wake","revision"].includes(row[1]));
+  seek(i<0?trial.duration:events[i][0]);
+};
+el("final").onclick=()=>{el("view").value="live";seek(trial.duration);};
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,button,select")||e.altKey||e.metaKey||e.ctrlKey)return;
+  const button={"ArrowLeft":"prev","ArrowRight":"next"," ":"play","d":"jump","End":"final"}[e.key];
+  if(button){e.preventDefault();el(button).click();}
+});
+el("next").onclick=()=>seek(active+1<events.length?events[active+1][0]:trial.duration);
+el("prev").onclick=()=>{const p=atTime(events,moment-0.01);seek(p>=0?events[p][0]:0)};
+load(0);
+</script>
+</body>
+</html>

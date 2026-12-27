@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@SCRIPT@'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Jarvis · Cinco tareas en dos escritorios</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1421;--line:#2b3c51;--soft:#a8bed4;--ok:#65e2bf;--miss:#ffc485;--panel:#121f31;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:#edf4fd}
+*{box-sizing:border-box}body{margin:0}main{max-width:1380px;margin:auto;padding:12px 20px 32px}header,.row,.tabs,.transport,.title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.title{justify-content:space-between}h1{font-size:clamp(18px,2vw,26px);margin:4px 0;font-weight:660;letter-spacing:-.7px}header span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
+button,input{font:inherit;accent-color:var(--ok)}button{cursor:pointer;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:inherit;font-size:14px}button:hover,button:focus-visible{border-color:var(--ok)}button[aria-pressed=true],#play{background:var(--ok);color:#071923;font-weight:700}button:disabled{opacity:.55;cursor:default}
+.tabs{margin:9px 0 10px}.tabs button{flex:1 1 auto;white-space:nowrap}#goal{font-size:clamp(14px,1.35vw,19px);margin:4px 0 10px;font-weight:530;letter-spacing:-.18px}.transport{font-size:13px;font-variant-numeric:tabular-nums}.transport input{flex:1;min-width:100px;cursor:pointer}.transport #play{min-width:95px}.displays{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0}.screen{border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:9px 10px;min-width:0}.title{font-size:14px;margin-bottom:6px}strong{font-weight:670}.score{font:600 14px/1.4 ui-monospace,monospace}.ok{color:var(--ok)}.miss{color:var(--miss)}.picture{display:block;padding:0;background:#09111b;width:100%;border:none;border-radius:4px;cursor:zoom-in}.picture img{display:block;max-height:clamp(315px,calc(100vh - 370px),590px);width:100%;object-fit:contain;aspect-ratio:4/3}
+.meta,.trace{display:flex;justify-content:space-between;gap:8px;padding-top:4px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--soft);overflow-wrap:anywhere}.trace{font:14px/1.42 ui-monospace,monospace;color:#e7f5ff;min-height:25px}.trace span:first-child{overflow-wrap:anywhere}.trace span+span{flex-shrink:0;color:var(--soft);font-size:12px}.why{margin:7px 0 0;border-top:1px solid var(--line);padding-top:7px;font-size:14px}.why b{text-transform:uppercase;letter-spacing:.04em;font-size:11px;margin-right:5px}p,summary{font-size:14px;color:var(--soft);margin:7px 0}summary{cursor:pointer;font-weight:600}details{border-top:1px solid var(--line);padding:4px 0}code{font-size:12px;overflow-wrap:anywhere}#full{position:fixed;inset:0;z-index:10;background:#000e;padding:12px;cursor:zoom-out;border:none;border-radius:0;width:100%}#full img{max-height:95vh;max-width:100%}button[hidden]{display:none}#log{display:grid;grid-template-columns:1fr 1fr;gap:12px}#log div{min-width:0}#log button{display:block;text-align:left;margin:4px 0;width:100%;overflow-wrap:anywhere}#log pre{font:12px/1.35 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft)}
+@media (max-width:900px){main{padding:10px}.tabs{gap:4px}.tabs button,button{font-size:13px;padding:5px 9px}.displays{gap:7px}.title{font-size:13px}.screen{padding:7px}.trace{font-size:13px}.meta{font-size:11px}.transport{gap:6px}.why{font-size:13px}}
+@media(max-width:670px){.displays,#log{grid-template-columns:100%}.transport input{order:5;flex-basis:100%}.transport button{flex:1}.transport #play{min-width:78px}.transport output{flex-basis:100%;text-align:center;order:6}.tabs button{flex:1 1 26%;font-size:12px}.tabs button:last-child{flex-basis:100%}.picture img{max-height:325px}.title{font-size:14px}#goal{min-height:0}header span{font-size:11px}}
+</style>
+</head>
+<body><main>
+<header><h1>Mismas órdenes, ventanas invertidas</h1><span id="brand"></span></header>
+<nav aria-label="Elegir tarea" class="tabs" id="tabs"></nav>
+<div id="goal"></div>
+<div class="transport">
+<button id="play">Reproducir</button><button id="start">Inicio</button><button id="next">Siguiente acción</button><button id="last">Resultado</button>
+<input id="time" type="range" min="0" value="0" step="1" aria-label="Tiempo desde el inicio del tramo">
+<output id="elapsed"></output></div>
+<div class="displays" id="panes"></div>
+<p id="method"></p>
+<details id="details"><summary>Ver las acciones, los cierres y las huellas de las dos sesiones</summary><div id="log"></div></details>
+<details><summary>Qué prueba y qué no</summary><p>Dos sesiones independientes en una Mac M1 Max, no simultáneas. Misma serie de texto en español. Cada una conserva el escritorio de prueba, el modelo y la conexión entre pedidos. Las ventanas ya estaban abiertas. La IA ve los cuadros, no el panel de órdenes, las rutas reales ni los resultados del evaluador. El foco sigue al puntero. No se usaron atajos de automatización de las aplicaciones: clics, movimientos y pulsaciones de teclado sí están permitidos. El código de evaluación comprueba notas, nombres y archivos cuando la sesión ya terminó. Los resultados de calculadora se contrastaron a mano contra los originales.</p><p>Un resultado final correcto cuenta aunque el modelo no haya confirmado que terminó. Los límites de generación, los intentos fallidos y las pausas pertenecen a la prueba. «Primer avance» no significa que la decisión esté disponible. La corrección se puntúa aparte de los cinco objetivos. No son diez casos independientes: un fallo inicial puede arrastrarse. No se usó audio. Se incluyen las imágenes JPEG originales, no una reconstrucción del escritorio. El navegador puede omitir cuadros durante la reproducción, pero la barra permite inspeccionarlos.</p></details>
+<p id="proof"></p><button id="full" hidden aria-label="Cerrar ampliación"><img alt="Cuadro ampliado"></button>
+</main>
+<script type="application/json" id="records">@DATA@</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id),data=JSON.parse(el("records").textContent),runs=data.runs;
+const add=(root,tag,text,cn)=>{let x=document.createElement(tag);if(cn)x.className=cn;if(text!=null)x.textContent=text;root.appendChild(x);return x};
+for(const key of Object.keys(data.pool)){
+ const code=data.pool[key]; if(typeof code==="string")continue;
+ const [prev,a,b,mid]=code,raw=atob(data.pool[prev]);
+ if(a+b>raw.length)throw Error("JPEG incompleto");
+ data.pool[key]=btoa(raw.slice(0,a)+atob(mid)+raw.slice(raw.length-b));
+}
+let selected=1,clock=0,limit=0,raf=0,prev=0,marks=[],bands=[];
+const panels=[],labels=runs[0].sections.map((s,i)=>(i?i+" · ":"")+s.title).concat(["Sesión entera"]);
+const secs=n=>(n/1000).toFixed(1)+" s";
+const number=x=>x==null?"en blanco":"en "+x;
+el("brand").textContent="Jarvis  /  "+runs[0].model+"  /  M1 Max";
+function status(r,i){
+ let ok=i===6?r.checks.slice(1).every(Boolean):r.checks[i];
+ let x=r.sections[i], [a,b,folder,file]=data.target;
+ let def=[
+ "Se retiró el primer pedido al empezar a generar. No se ejecutó ninguna tecla ni clic de esa orden.",
+ "La calculadora quedó "+number(r.display[0])+". Se esperaba "+a+".",
+ "La nota guardada dice «"+r.note+"». Debía guardar "+a+" a partir de la cuenta anterior.",
+ "La calculadora quedó "+number(r.display[1])+". Se esperaba "+b+".",
+ ok?"La carpeta «"+folder+"» quedó creada y vacía.":"No quedó una carpeta vacía llamada «"+folder+"».",
+ ok?"Quedó «"+file+"» con el contenido original.":"No quedó el archivo solicitado. Contenido de la carpeta: "+r.files.join(", ")+".",
+ "Nota: «"+r.note+"». Archivos: "+r.files.join(", ")+". Cierres DONE: "+r.sections.slice(1).filter(s=>s.reason==="done").length+"/5."
+ ];
+ if(!r.checks[0])def[0]="No se verificó la sustitución antes del envío.";
+ let end=x&&i?({"unfinished":" Límite de generación.","invalid":" Acción no válida.","done":" Confirmó DONE."}[x.reason]||" Sin cierre confirmado."):"";
+ return [ok,def[i]+end];
+}
+for(let i=0;i<labels.length;i++){
+ const tab=add(el("tabs"),"button",labels[i]);tab.onclick=()=>choose(i,false);
+}
+for(const r of runs){
+ const wrap=add(el("panes"),"section",null,"screen"),name=r.side==="workright"?"Calculadora a la derecha":"Calculadora a la izquierda";
+ let top=add(wrap,"div",null,"title");add(top,"strong",name);
+ let count=r.checks.slice(1).filter(Boolean).length;
+ add(top,"span",count+"/5 en total","score "+(count===5?"ok":"miss"));
+ let pic=add(wrap,"button",null,"picture"),image=add(pic,"img");image.alt=name;
+ pic.setAttribute("aria-label","Ampliar · "+name);
+ pic.onclick=()=>{stop();el("full").firstChild.src=image.src;el("full").hidden=false;el("full").focus()};
+ let meta=add(wrap,"div",null,"meta"),stamp=add(meta,"span"),step=add(meta,"span"),line=add(wrap,"div",null,"trace"),event=add(line,"span"),when=add(line,"span");
+ let why=add(wrap,"p",null,"why"),log=add(el("log"),"div");
+ panels.push({name,image,stamp,step,event,when,why,log,hash:""});
+}
+el("full").onclick=()=>{el("full").hidden=true;el("play").focus()};
+function lastAt(xs,t){let lo=0,hi=xs.length;while(lo<hi){let i=(lo+hi)>>1;if(xs[i][0]<=t)lo=i+1;else hi=i}return xs[Math.max(0,lo-1)]}
+function describe(ev){
+ if(!ev)return "Inicio del tramo";
+ const [t,k,p]=ev;
+ if(k==="input")return p.kind==="draft"?"Borrador":p.kind==="commit"?"Texto confirmado":"Fin de la entrada";
+ if(k==="result")return p.reason==="stop"?"Modelo: "+p.text:p.reason==="length"?"Sin salida · límite de tokens":p.reason==="cancelled"?"Solicitud retirada":"Fin: "+p.reason;
+ if(k==="execute")return p.op+" "+(p.args||[]).join(" ");
+ if(k==="executed")return p.first_press==null?null:"Entrada enviada";
+ if(k==="idle")return p.reason==="done"?"El modelo declaró DONE":"En reposo · "+p.reason;
+ if(k==="revision")return p.reason==="text"?"Cambio de pedido":"Cambio de pantalla";
+ return {ask:"Nueva consulta",first:"Primer avance",discard:"Respuesta descartada",cancel_ack:"Retiro confirmado",stalled:"Pausa de conexión",resumed:"Enlace recuperado",interrupted:"Entrada interrumpida",end:"Fin de sesión"}[k];
+}
+function view(t){
+ clock=Math.min(limit,Math.max(0,t));
+ el("time").value=clock;el("elapsed").textContent=secs(clock)+" / "+secs(limit);
+ let current="";
+ bands.forEach((b,i)=>{
+   let q=panels[i],r=runs[i],at=Math.min(clock,b.len);
+   const fr=lastAt(b.frames,at),ev=at>=b.items[0]?.[0]?lastAt(b.items,at):null;
+   if(fr[2]!==q.hash){q.image.src="data:image/jpeg;base64,"+data.pool[fr[2]];q.hash=fr[2]}
+   q.stamp.textContent="Cuadro "+fr[1]+"  ·  "+secs(fr[0]+b.start)+" de sesión";
+   q.step.textContent=clock>=b.len?"Fin del tramo":secs(at)+" / "+secs(b.len);
+   q.event.textContent=describe(ev)||"Inicio del tramo";
+   q.when.textContent=ev?secs(ev[0]):"";
+   if(selected===6){
+     let commits=b.items.filter(e=>e[0]<=at&&e[1]==="input"&&e[2].kind==="commit");
+     q.event.textContent=(commits.length?labels[commits.length-1]+" · ":"")+q.event.textContent;
+   }
+ });
+}
+function stop(){if(raf)cancelAnimationFrame(raf);raf=prev=0;el("play").textContent="Reproducir"}
+function seek(t){stop();view(t)}
+function move(now){
+ if(!prev)prev=now;
+ view(clock+now-prev);prev=now;
+ if(clock>=limit)stop();else raf=requestAnimationFrame(move);
+}
+function play(){if(raf){stop();return}if(clock>=limit-1)view(0);el("play").textContent="Pausar";raf=requestAnimationFrame(move)}
+function choose(n,final){
+ stop();selected=n;marks=[];
+ Array.from(el("tabs").children).forEach((e,i)=>e.setAttribute("aria-pressed",String(i===n)));
+ el("goal").textContent=n===6?"Sesiones desde el inicio, sin resincronizar las tareas.":runs[0].sections[n].text;
+ bands=runs.map((r,i)=>{
+   let part=r.sections[n], start=part?part.start:0,end=part?part.end:r.duration,len=end-start;
+   const [good,msg]=status(r,n),panel=panels[i];panel.why.replaceChildren();
+   add(panel.why,"b",good?"Verificado":"Falló",good?"ok":"miss");panel.why.append(document.createTextNode(msg));
+   const frames=r.frames.filter(f=>f[0]<end&&(!part||f[0]<=part.checkpoint_ms)).map(([t,j,key])=>[t-start,j,key]);
+   if(part&&frames.at(-1)[2]!==part.sha)throw Error("Cuadro de cierre no coincide");
+   const items=r.events.filter(e=>e[0]>=start&&e[0]<end&&describe(e)).map(([t,k,p])=>[t-start,k,p]);
+   let log=panel.log;log.replaceChildren();add(log,"strong",panel.name);
+   for(const e of items){
+     if(["execute","revision","result","interrupted","first"].includes(e[1])){
+       if(e[1]==="result"&&e[2].reason==="stop")continue;
+       if(e[1]!=="first")marks.push(e[0]);
+       let btn=add(log,"button",secs(e[0])+" · "+describe(e));btn.onclick=()=>seek(e[0]);
+     }
+   }
+   add(log,"pre","SHA-256 de la traza\n"+r.sha+"\n"+r.frames.length+" cuadros · "+r.queries+" consultas");
+   return {start,len,frames,items};
+ });
+ limit=Math.max(...bands.map(b=>b.len));marks.push(limit);marks.sort((a,b)=>a-b);
+ el("time").max=Math.ceil(limit);
+ el("method").textContent=(n===6?"Inicio alineado una sola vez.":"Se alinean los inicios de cada pedido. No se cambia la velocidad.")+" El panel que termina antes conserva su cuadro final. Tocá la imagen para ampliarla.";
+ view(final?limit:0);
+}
+el("play").onclick=play;el("start").onclick=()=>seek(0);el("last").onclick=()=>seek(limit);
+el("next").onclick=()=>seek(marks.find(m=>m>clock+10)??limit);
+el("time").oninput=e=>seek(+e.target.value);
+el("proof").textContent="Reproducción local sin conexión · "+data.source+" · "+runs[0].mode+" · "+data.runs.reduce((n,r)=>n+r.frames.length,0).toLocaleString("es-AR")+" cuadros · Sin audio.";
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el("full").hidden)el("full").click()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+choose(1,true);
+</script>
+</body></html>

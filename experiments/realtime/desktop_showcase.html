@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Jarvis · Una orden, tres aplicaciones</title>
+<style>
+:root {color-scheme:dark;--ink:#edf5ff;--less:#b4c7d9;--a:#61ebcc;--hot:#ffba95;--edge:#30495e}
+* {box-sizing:border-box}
+body{margin:0;background:#09121c;color:var(--ink);font:17px/1.52 system-ui,sans-serif}
+main,footer,header{max-width:1080px;margin:auto;padding:clamp(18px,4vw,44px)}
+header,footer,.row{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap;align-items:center}
+header{padding-bottom:1rem;font-size:.82rem;font-weight:700;letter-spacing:.07em;color:var(--a)}
+h1{font-size:clamp(2.05rem,5vw,3.9rem);line-height:1.04;letter-spacing:-.04em;max-width:16em;margin:0}
+h2{font-size:clamp(1.3rem,3vw,1.72rem);line-height:1.2;margin:.45em 0 .5em;letter-spacing:-.025em}
+p{color:var(--less);margin:.7em 0;max-width:70ch}
+.intro{max-width:65ch;font-size:1.1em}
+section{margin-top:2rem;display:grid;gap:1rem;grid-template-columns:1fr 1fr}
+article{background:#101e2d;border:1px solid var(--edge);border-radius:1rem;padding:clamp(18px,3vw,30px);min-width:0;display:flex;flex-direction:column}
+article p:last-of-type{margin-bottom:1.5em}
+.open{grid-column:1/-1;border-color:#3a807b;background:linear-gradient(101deg,#0f292d,#10212e)}
+.open h2{font-size:clamp(1.65rem,4vw,2.5rem)}
+small{color:var(--a);font-size:.75rem;font-weight:690;letter-spacing:.09em;text-transform:uppercase}
+.row{margin-top:auto;justify-content:start}
+a{color:var(--a);text-underline-offset:.28em;font-weight:600}
+a:hover{color:#affff0}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:.3em}
+.button{background:var(--a);border-radius:2rem;color:#0a2227;padding:.58em 1.2em;text-decoration:none;font-weight:710}
+.button:hover{background:#affff0;color:#081417}
+.warn{color:var(--hot)}
+footer{border-top:1px solid var(--edge);font-size:.92em;padding-top:1.4rem}
+footer p{max-width:78ch}
+strong{color:var(--ink)}
+@media(max-width:690px){section{grid-template-columns:minmax(0,1fr)}body{font-size:16px}header{gap:.3em}}
+</style>
+</head>
+<body>
+<header><span>JARVIS &nbsp; / &nbsp; REALTIME ENGINE</span><span>LABORATORIO LOCAL · 24–25 DIC 2026</span></header>
+<main>
+<h1>Un escritorio, decisiones en vivo.</h1>
+<p class="intro">Inkling recibe imágenes de un escritorio de prueba. Propone de a un gesto, ve el resultado y decide cómo seguir. La Mac hace la inferencia; Ubuntu recibe los clics y las teclas. Estas son grabaciones, no un control remoto.</p>
+<div class="row"><a class="button" href="Jarvis-60s.webm">Empezá por el resumen · 1 min</a><span>Diez tomas reales con cortes entre ellas.</span></div>
+<section aria-label="Pruebas con evidencia">
+<article class="open">
+<small>01 · Dos escritorios · La misma consigna</small>
+<h2>«Procesá la ficha que se ve en la nota»</h2>
+<p>El pedido completo incluye crear una carpeta, hacer la cuenta y guardar el resultado. Ni el nombre ni los números están en la orden. <strong>Puma:</strong> creó la carpeta, calculó 67 + 25 y guardó 92. <strong>Lima:</strong> con los datos y la distribución cambiados, abrió una pestaña y no terminó.</p>
+<p>En el visor podés alternar entre la pantalla actual y la vista que originó la decisión. El video reproduce las dos pruebas completas en orden. La segunda comienza en 2:36.</p>
+<div class="row"><a class="button" href="Jarvis-encargo.html">Abrir visor</a><a href="Jarvis-una-orden.webm">Video · 4:24</a></div>
+</article>
+<article>
+<small>02 · Intervención del operador</small>
+<h2>¿Hasta qué letra llegó?</h2>
+<p>Dos extractos del panel. Un gesto simulado retira el permiso de escribir. Los caracteres que ya habían salido no se deshacen. En uno hubo una pulsación entre el movimiento y el freno efectivo.</p>
+<div class="row"><a href="Jarvis-freno.webm">Ver ambos cortes · 24 s</a></div>
+</article>
+<article>
+<small>03 · Datos reservados</small>
+<h2>Cinco pedidos más cortos</h2>
+<p>Editor, Archivos, Calculadora y Calc. Las cinco tareas reservadas terminaron bien. El capítulo de desarrollo incluye dos errores: una celda sin confirmar y una nota que no se guardó.</p>
+<div class="row"><a href="Jarvis-cinco-tareas.html">Revisar las siete sesiones</a></div>
+</article>
+<article>
+<small>04 · Una corrección visible</small>
+<h2>Cambió un dígito</h2>
+<p>La diferencia entre detectar una modificación, revisar la orden pendiente y guardar la cifra nueva. El monitor compara píxeles, no lee el número ni escribe una respuesta por el modelo.</p>
+<div class="row"><a href="Jarvis-cambio-visual.html">Comparar seis casos</a></div>
+</article>
+<article>
+<small>05 · Cambio de motor</small>
+<h2>De Inkling a MiniCPM-o y vuelta</h2>
+<p>Un aviso desaparece antes del relevo. Comparamos los casos con y sin historial visual. Se transfieren imágenes y eventos, no la memoria interna de la GPU.</p>
+<div class="row"><a href="Jarvis-relevo.html">Explorar doce sesiones</a></div>
+</article>
+<article class="open">
+<small>06 · Casos nuevos · El mismo modo</small>
+<h2>¿Por qué guardó 583 en vez de 83?</h2>
+<p>Un clic previo ya había dejado un 5 en la calculadora. Inkling recibió esa pantalla y escribió 54+29= de todas formas. Revisá el instante marcado en Orilla y comparalo con Lago, donde sí completó el encargo. Valle y Monte muestran los dos intentos inconclusos de la misma tanda.</p>
+<div class="row"><a href="Jarvis-reserva.html">Ver las cuatro fichas</a></div>
+</article>
+<article class="open">
+<small>07 · Dos aplicaciones nuevas</small>
+<h2>El archivo ya estaba extraído. ¿Por qué siguió?</h2>
+<p>El modelo encontró las cuatro fichas en PDF. Al abrir cuatro ZIP, dejó tres archivos correctos, pero solo una vez declaró que había terminado. Mirá el diálogo de éxito en los casos tinto.txt y sobre.txt, y los clics que hizo después.</p>
+<div class="row"><a href="Jarvis-documentos.html">Reproducir los ocho intentos</a></div>
+</article>
+<article class="open">
+<small>08 · Una ventana en movimiento</small>
+<h2>¿Para qué volver a empezar si solo parpadea el cursor?</h2>
+<p>Al comparar las fases de una animación con una tolerancia mínima, los retiros por cambios de pantalla bajaron de 549 a 165. En ambas variantes quedaron bien siete de las ocho notas. Abrí Mar y compará las dos tomas de 3147 → 8147. En Sol, el caso 5038 → 6038 falló dos veces.</p>
+<div class="row"><a href="Jarvis-fases-mar.html">Mar · cuatro pares</a><a href="Jarvis-fases-sol.html">Sol · cuatro pares</a></div>
+</article>
+<article class="open">
+<small>09 · Dos cambios de idea</small>
+<h2>Primero mientras escribe. Después mientras piensa.</h2>
+<p>En Valle, la nota quedó en «Invent». Cancelamos el pedido de carpeta y le encargamos una resta. En los dos escritorios pasó el 57 de la calculadora a la nota y lo guardó. En Puerto, una vez no llegó a escribir y otra dejó «Apertur» sin guardar el número.</p>
+<div class="row"><a href="Jarvis-doble-freno.html">Ver los dos aciertos y los dos casos incompletos</a></div>
+</article>
+<article class="open">
+<small>10 · El límite del freno</small>
+<h2>Frenar el mouse no deshace el movimiento.</h2>
+<p>En cada grupo compará 100 y 160 ms. En ambos se cortó el movimiento antes de llegar al final. En el segundo, al soltar el botón, el archivo entró en la carpeta. «Logrado» se refiere al traslado, no a la reversibilidad del corte. El video es de 10 cuadros por segundo; los tiempos salen del registro de entrada.</p>
+<div class="row"><a href="Jarvis-arrastres.html">Comparar los 18 arrastres</a></div>
+</article>
+<article class="open">
+<small>11 · La prueba del archivo</small>
+<h2>Las dos pantallas dicen 94. Un solo archivo contiene 94.</h2>
+<p>La imagen de partida y la consigna son idénticas. Ambas sesiones terminan en DONE. Usá «Saltar a la escritura de 94» y mirá los gestos que siguen. Los números 512 y 896 son límites de generación, no indican cuántos tokens pensó el modelo.</p>
+<div class="row"><a href="Jarvis-guardado.html">Comparar la misma ficha</a></div>
+</article>
+<article>
+<small>12 · Un cursor y dos motores</small>
+<h2>91 píxeles de diferencia, un doble clic sin posición</h2>
+<p>Alterná el segundo cuadro. La versión 24 y la 25 contestaron lo mismo con las mismas imágenes. Fijate qué pasa en Buscar y reemplazar: el último cuadro es idéntico, pero el historial cambia.</p>
+<div class="row"><a href="Jarvis-cursor.html">Comparar las entradas A y B</a></div>
+</article>
+</section>
+<p class="warn"><strong>Cómo leer los resultados:</strong> DONE significa que el modelo declaró haber terminado. Para puntuar comprobamos los archivos y la pantalla final por separado, sin darle esa información al modelo.</p>
+</main>
+<footer>
+<div class="row"><a href="Informe-Jarvis.md">Informe técnico</a><a href="Voz-y-vision.md">Modelos de audio y visión</a><a href="SHA256SUMS.txt">Huellas de archivos</a></div>
+<p>Reproducción local, sin audio y con datos sintéticos. Descomprimí todo en una misma carpeta. Las demos funcionan sin red. Los videos son WebM/VP8. No se requiere Ollama ni acceso a tus documentos.</p>
+</footer>
+</body>
+</html>
