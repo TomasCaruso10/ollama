@@ -16,7 +16,8 @@ El cliente de escritorio y las pruebas de aplicaciones requieren Ubuntu.
   Las imágenes de los turnos seleccionados, los objetivos, el historial aplicable
   y, en el modo especulativo, borradores de texto **pueden salir a OpenAI**.
   Usar solo datos sintéticos del escritorio aislado. Los registros locales del
-  laboratorio incluyen imágenes y texto. No hay audio ni atajos de GNOME aquí.
+  laboratorio incluyen imágenes y texto. El runner no recibe audio ni instala
+  atajos. El visor de Ubuntu admite una entrada de voz local opcional.
 - Una conexión dúplex local por sesión. El proveedor usa
   [Responses WebSocket](https://developers.openai.com/api/docs/guides/websocket-mode/)
   con `gpt-6.1-terra`, `store:false`, sin herramientas ni reintentos automáticos.
@@ -46,6 +47,56 @@ El cliente de escritorio y las pruebas de aplicaciones requieren Ubuntu.
   `remote.images` cuenta las imágenes enviadas en ese turno, no las capturadas.
   `elapsed_us` incluye red. Los tokens de entrada y salida no son tiempos de GPU.
 
+## Visor en vivo con interrupción por voz (Ubuntu)
+
+Sobre el mismo binario y **el mismo contador existente** de la sección de
+ensayo pago. Requiere el escritorio de laboratorio de [OPERAR.md](OPERAR.md),
+Tk, PipeWire, NumPy, AirStick Preview instalado con su modelo local, y el
+directorio confiable de los módulos de audio `f9_audio.py` y `f9_turn.py`.
+El primero verifica la versión de Preview instalada. No se inicia el chat de
+F9, no se pega texto en el escritorio personal ni se cambia un atajo.
+
+Desde la raíz del fork, con `AUDIO_HELPERS` apuntando a esos módulos y
+`leer_clave` representando el comando del gestor de secretos que escribe la
+clave por stdout (sin mostrarla). No exportar la clave a la sesión gráfica.
+
+```sh
+leer_clave | bash experiments/realtime/desktop_voice.sh text "$AUDIO_HELPERS"
+```
+
+El script solo coordina procesos: arranca `build/ollama-visual` en loopback
+con la clave en el entorno del runner, y abre `desktop_console.py` sin ella.
+Si el runner ya está activo, no usar el script; conectar directamente al puerto:
+
+```sh
+python3 -B experiments/realtime/desktop_console.py text 127.0.0.1 127.0.0.1 \
+  --watch --terra-port 18741 --voice-source "$AUDIO_HELPERS"
+```
+
+1. Esperar la imagen del editor aislado. El micrófono empieza **apagado**.
+   Pulsar **Activar voz** y esperar **Escuchando**. La entrada por teclado
+   sigue disponible. Solo un proceso puede ocupar la captura de AirStick.
+2. Decir «Reemplazá todo por el número 42 y guardá la nota». Los parciales
+   son locales. Al completar 2,5 s de pausa se envía el texto sin pedir
+   confirmación. El ruido que el detector clasifique como voz también frena.
+   Una frase vacía no inicia trabajo ni apaga el micrófono.
+3. Cuando diga **Procesando** o **Generando**, decir «Mejor, reemplazá
+   todo por el número 35 y guardá la nota». El inicio de voz envía un
+   borrador vacío al canal de revisiones, sin esperar al reconocedor. Esto
+   retira el permiso previo, no deshace entradas ya enviadas. En este visor
+   con Terra los borradores de teclado tampoco hacen inferencias pagas.
+4. Tras `DONE`, dar otra orden sin reactivar la voz. El visor administra el
+   nodo `reserve-dialogue` y el mismo escritorio. El motor sigue observando
+   mientras decide, pero cada propuesta requiere otra generación, incluso
+   para `DONE`. El audio no se graba en archivos ni se envía al proveedor.
+5. **Esc** retira la orden y descarta la frase pendiente; sigue escuchando.
+   **Apagar voz** también apaga la captura. Cerrar la ventana termina el
+   ensayo y el runner iniciado por el script. Sin `--evidence` los registros
+   temporales del ensayo se retiran al salir normalmente. El contador se
+   conserva. El límite del laboratorio es de 15 minutos o 48 decisiones,
+   además del saldo disponible. **Nuevo ensayo** abre otro escritorio,
+   no reinicia el saldo. Una caída de red puede cerrar el ensayo.
+
 ## Comprobación sin API
 
 Desde la raíz del fork con Go y los prerrequisitos de compilación del proyecto:
@@ -54,6 +105,9 @@ Desde la raíz del fork con Go y los prerrequisitos de compilación del proyecto
 go test -mod=readonly -race -count=2 -run '^TestVisual' ./mlxrunner
 go vet -mod=readonly ./mlxrunner
 (cd experiments/realtime && python3 -B -m unittest test_desktop_reactive test_desktop_reserve)
+(cd experiments/realtime && xvfb-run -a -s '-screen 0 1280x900x24 -nolisten tcp' \
+  env JARVIS_NESTED_DISPLAY=1 python3 -B -m unittest test_desktop_voice test_desktop_console)
+shellcheck experiments/realtime/desktop_voice.sh
 ```
 
 El servidor WebSocket de las pruebas Go se ejecuta en loopback. Se comprueban

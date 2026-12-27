@@ -1,4 +1,4 @@
-"""Local live monitor. No desktop capture, network or control of the user's apps.
+"""Local live monitor. No capture or control of the user's desktop.
 
 The panel edits the same revision stream as stdin. It can see only the
 isolated application's experiment directory and never decides a key or click.
@@ -67,9 +67,23 @@ def revision(kind, text=""):
 
 
 class Panel:
-    def __init__(self, root, program, path, send, *, pointer_pause=False):
+    def __init__(
+        self,
+        root,
+        program,
+        path,
+        send,
+        *,
+        pointer_pause=False,
+        voice_source=None,
+        terra=False,
+    ):
         self.root = root
         self.send = send
+        self.terra = terra
+        self.voice_source = voice_source
+        self.voice = None
+        self.mic = None
         self.pointer_pause = pointer_pause
         self.pointer_armed = False
         self.feed = Feed(path / "live")
@@ -112,7 +126,8 @@ class Panel:
                 if program == "mesa"
                 else program.upper()
             )
-            + "     ·     SIN AUDIO",
+            + ("     ·     TERRA" if terra else "")
+            + ("     ·     AIRSTICK" if voice_source else "     ·     SIN AUDIO"),
             MUTED,
             9,
         ).pack(side="right")
@@ -143,7 +158,7 @@ class Panel:
         self.state.pack(fill="x", pady=(6, 10))
         self.count = label(side, "Todavía sin cuadros", MUTED, 10)
         self.count.pack(fill="x")
-        label(side, "ORDEN CONFIRMADA", MINT, 9, True).pack(fill="x", pady=(22, 5))
+        label(side, "ÚLTIMA ORDEN", MINT, 9, True).pack(fill="x", pady=(22, 5))
         self.goal = label(side, "Ninguna", TEXT, 11, wraplength=248)
         self.goal.pack(fill="x")
         label(side, "MODELO  /  ENTRADA REAL", MINT, 9, True).pack(
@@ -153,10 +168,29 @@ class Panel:
         self.log.pack(fill="x")
         label(
             side,
-            "Solo pantalla de ensayo.\nLos borradores pueden viajar\na tu Mac. Sin datos privados.",
+            "Solo texto y capturas del ensayo a OpenAI. Audio local.\n15 min o 48 decisiones."
+            if terra
+            else "Solo pantalla de ensayo.\nLos borradores pueden viajar\na tu Mac. Sin datos privados.",
             MUTED,
             9,
+            wraplength=244,
         ).pack(side="bottom", fill="x")
+        if voice_source:
+            line = tk.Frame(root, bg=BG)
+            line.pack(fill="x", pady=(8, 0))
+            self.mic = tk.Button(
+                line,
+                text="Activar voz",
+                command=self.toggle_voice,
+                bg=MINT,
+                fg=BG,
+                relief="flat",
+                padx=12,
+                pady=6,
+            )
+            self.mic.pack(side="left")
+            self.heard = label(line, "Micrófono apagado", MUTED, 11, wraplength=900)
+            self.heard.pack(side="left", padx=12)
         controls = tk.Frame(root, bg=BG)
         controls.pack(fill="x", pady=(12, 0))
         self.value = tk.StringVar()
@@ -201,19 +235,83 @@ class Panel:
         label(
             root,
             ("Mover el mouse sobre la vista frena. " if pointer_pause else "")
-            + "Escribir interrumpe. Enter confirma. Esc frena. Cerrá para terminar. No copies instrucciones privadas.",
+            + (
+                "Hablá para interrumpir. Pausa de 2,5 s para enviar. Esc frena. Cerrá para terminar."
+                if voice_source
+                else "Escribir interrumpe. Enter confirma. Esc frena. Cerrá para terminar. No copies instrucciones privadas."
+            ),
             MUTED,
             9,
         ).pack(fill="x", pady=(8, 0))
 
     def toggle(self, on):
         self.ready = on
+        if self.mic:
+            self.mic["state"] = "normal" if on else "disabled"
         if not on:
             self.pointer_armed = False
         for w in (self.entry, self.btn, self.halt):
             w["state"] = "normal" if on else "disabled"
         if on:
             self.entry.focus_set()
+
+    def stop_voice(self):
+        if self.voice:
+            self.voice.close()
+            self.voice = None
+            self.mic.configure(text="Activar voz", bg=MINT)
+            self.heard.configure(text="Micrófono apagado", fg=MUTED)
+
+    def toggle_voice(self):
+        from desktop_voice import Voice
+
+        if not self.ready or self.closed:
+            return
+        if self.voice:
+            self.stop_voice()
+            self.halt_work()
+            return
+        self.cancel_timer()
+        self.voice = Voice(self.voice_source, lambda: self.send(revision("draft")))
+        self.mic.configure(text="Apagar voz", bg=WARN)
+        self.heard.configure(text="Cargando AirStick…", fg=MUTED)
+        self.voice.worker.start()
+
+    def poll_voice(self):
+        v = self.voice
+        while v and self.ready and not self.closed:
+            try:
+                kind, n, text = v.events.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "error":
+                self.stop_voice()
+                self.halt_work()
+                self.heard.configure(text=text, fg=WARN)
+                break
+            if v.stop.is_set() or (n and (n != v.latest or n <= v.cancelled)):
+                continue
+            if kind == "ready":
+                self.heard.configure(text="Escuchando", fg=MINT)
+            elif kind == "speech":
+                self.cancel_timer()
+                self.editing = True
+                self.pointer_armed = False
+                self.state.configure(text="Pausa · te escucho", fg=WARN)
+                self.heard.configure(text="Voz detectada…", fg=MINT)
+            elif kind == "pause":
+                self.state.configure(text=text, fg=MINT)
+            elif kind == "preview":
+                self.heard.configure(text="Escuchando · " + text[-110:], fg=TEXT)
+            elif kind == "final":
+                if not text:
+                    self.state.configure(text="En espera", fg=MINT)
+                    self.heard.configure(text="Sin texto · sigo escuchando", fg=MINT)
+                elif v.dispatch(n, lambda t=text: self.send(revision("commit", t))):
+                    self.editing = False
+                    self.pointer_armed = self.pointer_pause
+                    self.heard.configure(text="Escuchando · " + text[:110], fg=MINT)
+                    self.state.configure(text="Enviada", fg=TEXT)
 
     def trace(self, txt):
         clean = txt.replace("\n", " ").replace("\r", " ")
@@ -225,6 +323,8 @@ class Panel:
     def edit(self, *_):
         if not self.ready:
             return
+        if self.voice:
+            self.voice.cancel()
         # First character immediately revokes the old action. Later drafts
         # are coalesced, never turned into committed requests on a timer.
         if not self.editing:
@@ -241,7 +341,9 @@ class Panel:
     def push_draft(self):
         self.draft_timer = None
         if self.ready and self.editing:
-            self.send(revision("draft", self.value.get()[:2048]))
+            # Withdraw immediately. In a paid console do not send a changing
+            # hypothesis for speculative generation while the user types.
+            self.send(revision("draft", "" if self.terra else self.value.get()[:2048]))
 
     def pause(self, *_):
         if not self.ready:
@@ -254,6 +356,9 @@ class Panel:
 
     def halt_work(self, *_):
         self.pointer_armed = False
+        if self.voice:
+            self.voice.cancel()
+            self.heard.configure(text="Frenado · sigo escuchando", fg=MINT)
         if self.ready:
             self.editing = True
             self.cancel_timer()
@@ -272,6 +377,8 @@ class Panel:
     def commit(self, *_):
         if not self.ready:
             return
+        if self.voice:
+            self.voice.cancel()
         raw = self.value.get()
         if not raw.strip() or len(raw) > 2048:
             self.halt_work()
@@ -285,6 +392,7 @@ class Panel:
         self.state.configure(text="Enviada", fg=TEXT)
 
     def refresh(self):
+        self.poll_voice()
         newest = self.frame
         for _, event, p in self.feed.read():
             if event in ("frame", "local_frame"):
@@ -349,11 +457,15 @@ class Panel:
                 else:
                     self.trace("↳ Retirada")
             elif event == "idle" and not self.editing:
-                state = (
-                    "Observando · Esc frena"
-                    if "observe" in p
-                    else "En espera · " + p["reason"]
-                )
+                state = "En espera · " + p["reason"]
+                if "observe" in p:
+                    state = "Observando · Esc frena"
+                elif self.terra:
+                    state = {
+                        "done": "En espera · otra orden",
+                        "invalid": "Respuesta no válida · otra orden",
+                        "unfinished": "Respuesta incompleta · otra orden",
+                    }.get(p["reason"], state)
                 if p["reason"] == "scene-cut":
                     state = "Cambió la vista · nueva orden"
                 self.state.configure(text=state, fg=MINT)
@@ -376,6 +488,14 @@ def main():
     parser.add_argument("host")
     parser.add_argument("peer")
     parser.add_argument("--evidence", type=Path)
+    parser.add_argument(
+        "--voice-source",
+        type=Path,
+        help="Installed local AirStick audio helper directory; microphone starts off",
+    )
+    parser.add_argument(
+        "--terra-port", type=int, help="Attach to a local Terra visual runner"
+    )
     parser.add_argument(
         "--pointer-pause",
         action="store_true",
@@ -412,8 +532,22 @@ def main():
         help="For reserve adapters only: retry a withdrawn preview once after the framebuffer settles. Requires Enter for execution.",
     )
     args = parser.parse_args()
+    if args.terra_port is not None and (
+        not 0 < args.terra_port < 65536
+        or args.host != "127.0.0.1"
+        or args.peer != "127.0.0.1"
+    ):
+        parser.error("Terra requires loopback and a valid local port")
     if args.pulse and not args.standing:
         parser.error("--pulse requires --standing")
+    if args.terra_port and args.renew_draft:
+        parser.error("Terra console does not send uncommitted drafts")
+    while session(args):
+        pass
+
+
+def session(args):
+    restart = False
     with contextlib.ExitStack() as stack:
         root = tk.Tk()
         stack.callback(root.destroy)
@@ -427,6 +561,8 @@ def main():
             path,
             lambda line: write(line),
             pointer_pause=args.pointer_pause,
+            voice_source=args.voice_source,
+            terra=args.terra_port is not None,
         )
         worker = stack.enter_context(
             subprocess.Popen(
@@ -469,45 +605,79 @@ def main():
 
         threading.Thread(target=monitor, daemon=True).start()
 
+        lock = threading.Lock()
+
         def write(line):
-            if worker.poll() is not None:
-                return
-            with contextlib.suppress(BrokenPipeError):
-                worker.stdin.write(line)
-                worker.stdin.flush()
+            with lock, contextlib.suppress(BrokenPipeError):
+                if worker.poll() is None and not worker.stdin.closed:
+                    worker.stdin.write(line)
+                    worker.stdin.flush()
 
         def finish():
             if pane.closed:
                 return
             pane.closed = True
+            voice = pane.voice
+            pane.stop_voice()
             pane.cancel_timer()
             pane.toggle(False)
             if pane.frames:
                 write(revision("stop"))
             elif worker.poll() is None:
                 worker.terminate()
+            if voice:
+                voice.worker.join(2)
+
+        peer = None
 
         def cleanup():
             finish()
-            try:
-                worker.wait(8)
-            except subprocess.TimeoutExpired:
-                worker.terminate()
+            for process, timeout in ((worker, 8), (peer, 3)):
+                if process is None:
+                    continue
                 try:
-                    worker.wait(4)
+                    process.wait(timeout)
                 except subprocess.TimeoutExpired:
-                    worker.kill()
-                    worker.wait()
+                    process.terminate()
+                    try:
+                        process.wait(4)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
 
         stack.callback(cleanup)
         root.protocol("WM_DELETE_WINDOW", root.quit)
 
+        def again():
+            nonlocal restart
+            restart = True
+            root.quit()
+
         def tick():
+            nonlocal peer
             while not notices.empty():
                 line = notices.get()
-                if line.isdigit():
+                if line.isdigit() and peer is None:
                     print(line, flush=True)
-                    pane.state.configure(text=f"Conectá la Mac al puerto {line}")
+                    if args.terra_port is None:
+                        pane.state.configure(text=f"Conectá la Mac al puerto {line}")
+                    else:
+                        pane.state.configure(text="Conectando Terra…")
+                        peer = subprocess.Popen(
+                            [
+                                sys.executable,
+                                "-B",
+                                str(Path(__file__).with_name("desktop_node.py")),
+                                "--terra",
+                                line,
+                                str(args.terra_port),
+                                "reserve-dialogue",
+                            ],
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                        )
+            if peer is not None and peer.poll() not in (None, 0) and not pane.frames:
+                finish()
             pane.refresh()
             if worker.poll() is None:
                 root.after(65, tick)
@@ -519,9 +689,14 @@ def main():
                     else "Sesión desconectada",
                     fg=WARN,
                 )
+                if args.terra_port and args.evidence is None:
+                    pane.btn.configure(
+                        text="Nuevo ensayo", state="normal", command=again
+                    )
 
         tick()
         root.mainloop()
+    return restart
 
 
 if __name__ == "__main__":
