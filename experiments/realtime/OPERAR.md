@@ -8,39 +8,7 @@ Se trabaja desde la raíz del worktree de Orca. Ubuntu controla exclusivamente u
 
 No utilizar con datos reales, un navegador, aplicaciones autenticadas o un escritorio del usuario. Los eventos físicos tienen efectos reales en la carpeta temporal. Las propuestas nunca se ejecutan como programas, pero una tecla o una fórmula incorrecta puede hacer daño en un entorno menos acotado. **No es un mecanismo de seguridad para producción**.
 
-## Preparación
-
-1. En Ubuntu verificar las dependencias de [DESKTOP.md](DESKTOP.md). En la Mac verificar la alimentación y la versión de Go, así como la copia del modelo ya instalada. Los nombres de compilación no cambian el Ollama instalado. No ejecutar `ollama serve` sobre su puerto habitual.
-2. Revisar los requisitos MLX del [laboratorio de referencia](README.md). En la copia de la Mac se necesitan el manifiesto de Inkling, los pesos, el binario aislado, las bibliotecas compatibles y el archivo de calentamiento `build/lab/frames.json`. Comprobar hashes del cliente, del motor y de ese archivo antes de una comparación.
-3. Usar solo las IP de la red privada. Definir `U` como IP privada de Ubuntu y `M` como IP privada de la Mac. Los escenarios escuchan en la IP indicada, durante una prueba y para una sola conexión; comprueban IP de origen, no la identidad de una persona. Tailscale provee el transporte entre los equipos. No publicar el puerto. En la Mac, definir `P` como el número impreso por Ubuntu y `TAG` como un nombre alfanumérico **nuevo** por ejecución. Los registros se crean en forma exclusiva.
-
-```sh
-# Ubuntu, con una pantalla disponible para el panel. Elegir text, files, calc o sheet.
-python3 -u experiments/realtime/desktop_console.py text "$U" "$M" --watch
-# Mac, otra terminal. P corresponde al puerto efímero impreso por el primer comando.
-caffeinate -i python3 -u experiments/realtime/desktop_node.py "$U" "$P" realtime23 "$TAG" reason
-```
-
-Esperar la primera imagen, escribir una tarea sin datos privados, **Enter** para habilitarla. Escribir la corrección retira la autorización antes de otro Enter. **Esc** desarma la acción sin requerir que el modelo interprete la palabra “pará”; cerrar el panel termina la sesión. En una interrupción puede haber quedado texto parcial ya tecleado. El registro conserva los caracteres efectivamente enviados y la siguiente orden puede verlos. No hay deshacer automático.
-
-El panel usa un directorio temporal local salvo que se pase `--evidence` seguido de una ruta nueva. El modo `--standing` incluye observación y permite que un cambio visual sostenido después de DONE reactive el mismo objetivo hasta que el operador edite o desarme. Es optativo. En los lotes se conservan JPEG únicos, directorios de prueba y trazas locales. En la Mac quedan logs de laboratorio. Ni los registros ni las imágenes están destinados a Git.
-
-## Opciones del receptor
-
-### Mesa con tres aplicaciones
-
-Para dar órdenes propias en una instancia limpia de práctica:
-
-```sh
-# Ubuntu. La ventana muestra el puerto efímero; U y M se definen como arriba.
-python3 -u experiments/realtime/desktop_console.py mesa "$U" "$M" --typing-watch
-# Mac, otra terminal en la copia de compilación. TAG nuevo, P impreso por Ubuntu.
-caffeinate -i python3 -u experiments/realtime/desktop_node.py "$U" "$P" realtime20 "$TAG" reason-minimal
-```
-
-La calculadora ocupa la izquierda. A la derecha hay Archivos y una nota editable. El escritorio de prueba dirige el teclado a la ventana bajo el puntero. El panel ve solo la cámara de ese escritorio. Se puede dar una instrucción como «Hay tres ventanas; el teclado sigue al puntero. En la nota, escribí Lago 41 en vez del texto que hay y guardá». El agente decide las coordenadas, teclas y orden de acciones. El panel no añade palabras ni instrucciones ocultas sobre ninguna aplicación. El modo mesa habilita el monitor de escena. `--typing-watch` añade la comprobación entre caracteres explicada en [CONTINUIDAD](CONTINUIDAD.md). Para probar una consigna persistente, agregar explícitamente `--standing`; `--pulse` requiere esta última opción y permite la reactivación por un solo cuadro. Riesgo de falsas alarmas. No habilitado por defecto.
-
-El contador «recibidos» son acuses del receptor, no inferencias. «Modelo» marca una propuesta, «Enviado» un despacho físico completado. «Con envío» también cuenta una operación interrumpida después de al menos un evento. Ninguno implica que el objetivo se haya conseguido. Un comando que no cumple el formato no se convierte en otra cosa.
+## Banco histórico sin visor interactivo
 
 ### Modos
 
@@ -133,33 +101,6 @@ python3 experiments/realtime/desktop_allowance.py score xmasProbe minimal "$TAG0
 
 Los procesos de Ubuntu cierran la entrada, esperan confirmaciones, liberan la pantalla privada y sus procesos. El cierre normal de una ventana no equivale al cierre de Xvfb: si el modelo cierra la aplicación, la cámara sigue mostrando el resultado. No se lanza un reparador. Un huésped de laboratorio no queda instalado. El receptor experimental se cierra mediante el gestor de contexto de `bench.py`. Usar `desktop_review.py`, `desktop_metrics.py` y el evaluador propio de cada prueba después del cierre. Una traza incompleta no se puntúa. Un resultado visible no prueba que el modelo haya reconocido que terminó. El intervalo entre capturas, la antigüedad de la observación, la demora de cálculo y el freno local son relojes distintos.
 
-## Control de puntero dentro del panel
-
-Opción explícita: añadir `--pointer-pause` a desktop_console.py. El panel Tk sigue en Ubuntu, por fuera del escritorio del invitado. Mover el mouse **dentro de la vista de 800×600** o presionar un botón en esa vista retira la orden confirmada y envía un único borrador vacío. No se envía el clic ni su posición al invitado. La pausa no inicia trabajo nuevo: para reanudar, verificar lo que quedó en la pantalla y confirmar una instrucción con Enter o Enviar. El contenido anterior queda en el editor del panel para poder enmendarlo. Mover el puntero fuera de la vista no retira la orden. La tecla Esc y el botón de freno siguen funcionando. No hay escucha global del mouse ni captura de la sesión personal.
-
-```sh
-# Ubuntu: consola de experimentación, sin guardar la sesión salvo --evidence.
-python3 -u experiments/realtime/desktop_console.py text "$U" "$M" --watch --pointer-pause
-# Mac: usar el puerto efímero y un TAG nuevo en una copia verificada.
-caffeinate -i python3 -u experiments/realtime/desktop_node.py "$U" "$P" realtime23 "$TAG" reason-minimal
-```
-
-La cancelación no borra lo ya escrito. La cámara sigue durante la pausa. No prometer una reacción humana o de GPU en función del tiempo de revocación: puede haber un intervalo entre el gesto del operador y su recepción en el canal local. El control registra las pulsaciones (no las liberaciones de seguridad) de la orden anterior y exige que ninguna se haya iniciado una vez retirada la autorización.
-
-### Reproducir una intervención sin usar un mouse personal
-
-El primer servidor Xvfb contiene exclusivamente el panel Tk. El laboratorio crea otro Xvfb para el escritorio que usa el modelo. El ensayo solo inyecta texto y un movimiento en el panel exterior; no suministra eventos para resolver la tarea. En Ubuntu, `MOMENTO` puede ser `ask`, `first` o `type`. Si no llega la oportunidad de disparar durante la propuesta, se registra `idle`; no contar eso como interrupción en la fase pretendida. El informe separa el guardado de la nota del retiro de la autorización.
-
-```sh
-# Ubuntu desde la raíz, U, M y TAG como arriba. Un nombre nuevo por corrida.
-xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' env JARVIS_NESTED_DISPLAY=1 python3 -u experiments/realtime/desktop_console_trial.py run "build/lab/xmas/$TAG" "$U" "$M" text "$MOMENTO"
-# Mac con la segunda línea del ejemplo anterior.
-# Ubuntu, tras cerrar: contrasta los dos registros monotónicos del mismo equipo.
-python3 experiments/realtime/desktop_takeover.py "build/lab/xmas/$TAG"
-```
-
-Al lanzar el ensayo se conservan capturas del panel sintético y del invitado. La aplicación interactiva solo deja evidencia si se la pide. No se usan credenciales ni datos de trabajo. En desktop_contract.py se eligen mensajes de dispositivo alternativos (CONTRATO.md), sin modificar las primitivas del mouse o del teclado. El binario realtime23 permite decimales de esfuerzo en el recorrido privado (ESFUERZO.md); no modifica el chat público.
-
 ## Repetición con el binario de cierre
 
 El cliente de Ubuntu y el del directorio privado de la Mac deben corresponder a la **misma revisión del protocolo**. No copiar el historial Git. Las pruebas originales conservaron sus binarios (realtime6 a realtime23); un binario nuevo no invalida los anteriores ni reproduce exactamente las condiciones de los más viejos. El caso Puma usa realtime23. Las variantes 20–22 corresponden a fases intermedias del experimento. Todos los comandos siguientes parten de la raíz del código, no de experiments/realtime.
@@ -188,7 +129,6 @@ El modelo debe estar instalado previamente en el almacén local de la Mac, con e
 
 ```sh
 # Ubuntu
-python3 -u experiments/realtime/desktop_console.py mesa "$U" "$M" --watch --pointer-pause
 # Mac
 caffeinate -i python3 -u experiments/realtime/desktop_node.py "$U" "$P" realtime23 "$TAG" envelope-journal2-anchor-minimal
 ```
@@ -241,7 +181,6 @@ Es una opción para el adaptador reserve. Orden de ejemplo desde la raíz del wo
 
 ```sh
 # Ubuntu
-python3 -u experiments/realtime/desktop_console.py text "$U" "$M" --renew-draft --pointer-pause
 # Mac · binario experimental 24, TAG alfanumérico, P anunciado por Ubuntu
 caffeinate -i python3 -u experiments/realtime/desktop_node.py "$U" "$P" realtime24 "$TAG" reserve
 ```

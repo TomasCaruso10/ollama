@@ -53,7 +53,7 @@ python3 experiments/realtime/desktop_deskday_check.py "build/lab/xmas/$TAG"
 
 ## Canal de teclas
 
-`--typing-watch` en `desktop_console.py` o en lugar de `--watch` en `desktop_run.py` incluye el monitor de propuestas y compara entre caracteres una vista RGB completa reducida a 200 × 150 con la imagen reciente de la cámara. El umbral es 1.500 píxeles que cambian 42 niveles o más en al menos un canal. La muestra se toma en el hilo del actuador, no bloquea el lector de revisiones y no viaja al proveedor. La comprobación de autorización por tecla sigue vigente. En el panel una discontinuidad grande pausa y exige otra orden. Lo ya tecleado no se revierte. Solo se anota lo entregado.
+`--typing-watch` en lugar de `--watch` en `desktop_run.py` incluye el monitor de propuestas y compara entre caracteres una vista RGB completa reducida a 200 × 150 con la imagen reciente de la cámara. El umbral es 1.500 píxeles que cambian 42 niveles o más en al menos un canal. La muestra se toma en el hilo del actuador, no bloquea el lector de revisiones y no viaja al proveedor. La comprobación de autorización por tecla sigue vigente. En el panel una discontinuidad grande pausa y exige otra orden. Lo ya tecleado no se revierte. Solo se anota lo entregado.
 
 El monitor es optativo. No identifica ventanas, no lee el foco ni texto, no distingue un desplazamiento deliberado de una sustitución. Una ventana visualmente idéntica, una variación pequeña o el intervalo entre muestra y tecla pueden pasar inadvertidos. Puede frenar escritura válida si el editor cambia mucho. No usar fuera del huésped descartable.
 

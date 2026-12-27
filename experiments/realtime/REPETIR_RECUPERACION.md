@@ -69,7 +69,6 @@ La prueba de escritorio y el control de presentación usan servidores X aislados
 
 ## Dar una orden propia sin tocar el panel continuo
 
-desktop_recovery_once.py usa los mismos programas aislados y el modo de la reserva principal. No es el panel de dictado o de cambios de orden: deliberadamente admite una sola consigna. No usar el modo proof con desktop_console.py. El panel ordinario no inicializa la lectura y la revisión de este protocolo. Los modos predeterminados no se modificaron.
 
 Desde la raíz del worktree en Ubuntu, con U y M como en OPERAR.md, elegir una etiqueta alfanumérica nueva en **ambos** equipos. Los datos son sintéticos, no apuntan a archivos locales y no deben contener credenciales. El lanzador lee un único objeto JSON por entrada estándar hasta EOF. Solo incorpora goal y note, sin programas ni archivos del usuario. El ejemplo siguiente tiene una redacción diferente de la prueba de diez fichas.
 

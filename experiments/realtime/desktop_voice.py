@@ -1,4 +1,4 @@
-"""AirStick Preview input for the existing desktop console. No chat or model client."""
+"""AirStick Preview input for continuous desktop control. No chat or model client."""
 
 import queue
 import sys
@@ -44,7 +44,7 @@ class Voice:
                 return
             self.latest = number
             self.last_tick = None
-            # Empty draft only. Interrupt directly, without waiting for Tk,
+            # Empty draft only. Interrupt directly, without waiting for the UI,
             # the ASR worker or a response from the remote model.
             self.interrupt()
             self.events.put(("speech", number, ""))

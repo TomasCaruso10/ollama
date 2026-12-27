@@ -1,15 +1,11 @@
 """The live voice path uses no real microphone or model in these tests."""
 
-import json
-import os
 import threading
 import unittest
 from dataclasses import dataclass
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from desktop_console import Panel
 from desktop_input import Permit, TextInput
 from desktop_voice import Voice
 
@@ -144,80 +140,3 @@ class VoiceTest(unittest.TestCase):
         self.assertEqual(status, "error")
         self.assertNotIn("private", text)
         self.assertTrue(voice.stop.is_set())
-
-
-@unittest.skipUnless(
-    os.environ.get("JARVIS_NESTED_DISPLAY") == "1", "disposable Xvfb only"
-)
-class VoiceConsoleTest(unittest.TestCase):
-    def setUp(self):
-        import tkinter as tk
-
-        self.root = tk.Tk()
-        self.addCleanup(self.root.destroy)
-        self.sent = []
-        self.ui = Panel(
-            self.root,
-            "text",
-            Path("."),
-            lambda line: self.sent.append(json.loads(line)),
-            voice_source=Path("."),
-            terra=True,
-        )
-        self.ui.toggle(True)
-        self.assertFalse(self.ui.voice)
-        with patch.object(Voice, "run"):
-            self.ui.mic.invoke()
-            self.v = self.ui.voice
-            self.v.worker.join(1)
-        self.addCleanup(self.ui.stop_voice)
-        self.emit("ready", 0)
-        self.assertEqual(self.ui.heard["text"], "Escuchando")
-
-    def emit(self, kind, number, text=""):
-        self.v.events.put((kind, number, text))
-        self.ui.poll_voice()
-
-    def test_second_onset_and_final_only(self):
-        self.v.onset(1)
-        self.emit("preview", 1, "provisional")
-        self.assertIn("provisional", self.ui.heard["text"])
-        self.assertEqual(self.sent, [{"kind": "draft", "text": ""}])
-        self.v.onset(2)
-        self.emit("final", 1, "tarde")
-        self.emit("final", 2, "")
-        self.assertIn("sigo escuchando", self.ui.heard["text"])
-        self.v.onset(3)
-        self.emit("final", 3, "segunda")
-        self.emit("final", 3, "repetida")
-        self.assertEqual([c["text"] for c in self.sent], ["", "", "", "segunda"])
-        self.assertEqual(self.sent[-1]["kind"], "commit")
-        self.assertIs(self.v, self.ui.voice)
-
-    def test_keyboard_supersedes_and_mute_interrupts(self):
-        self.v.onset(1)
-        self.ui.poll_voice()
-        self.ui.halt_work()
-        self.emit("final", 1, "tarde")
-        self.v.onset(2)
-        self.ui.value.set("por teclado")
-        self.emit("final", 2, "voz tardía")
-        self.ui.cancel_timer()
-        self.ui.push_draft()
-        self.assertTrue(all(r == {"kind": "draft", "text": ""} for r in self.sent))
-        self.ui.commit()
-        self.assertEqual(self.sent[-1], {"kind": "commit", "text": "por teclado"})
-        self.ui.mic.invoke()
-        self.assertTrue(self.v.stop.is_set())
-        self.assertIsNone(self.ui.voice)
-        self.assertEqual(self.sent[-1], {"kind": "draft", "text": ""})
-
-    def test_failure_falls_back_to_keyboard(self):
-        self.v.onset(1)
-        self.emit("error", 0, "Audio no disponible")
-        self.assertIsNone(self.ui.voice)
-        self.assertTrue(self.ui.ready)
-        self.assertEqual(self.ui.heard["text"], "Audio no disponible")
-        self.ui.value.set("nueva orden")
-        self.ui.commit()
-        self.assertEqual(self.sent[-1]["text"], "nueva orden")
