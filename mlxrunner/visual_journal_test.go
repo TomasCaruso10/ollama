@@ -15,7 +15,7 @@ func journalExample(t *testing.T, index uint64) (visualTurn, visualCommand, visu
 	t.Helper()
 	sha, _, bits := observationData(t, uint8(index)+20)
 	turn := visualTurn{Kind: "inkling2", Scope: "screen-one", Depth: 2, Field: "action", System: "Observe", Text: fmt.Sprintf("view %d [img-1]", index), Effort: "low", Budget: 80}
-	cmd := visualCommand{providerKind: inklingVisualKind, ID: index, Frame: index * 10, Op: "next", pinned: visualObservation{id: index * 10, sha: sha, jpeg: bits}}
+	cmd := visualCommand{ID: index, Frame: index * 10, Op: "next", pinned: visualObservation{id: index * 10, sha: sha, jpeg: bits}}
 	cmd.Payload, _ = json.Marshal(turn)
 	body, _ := json.Marshal(map[string]any{"finish": "eos", "eos": true, "message": fmt.Sprintf("TYPE wrong%d", index), "other": "not retained"})
 	return turn, cmd, visualUpdate{Event: "result", ID: index, Frame: index * 10, Body: body}
@@ -144,7 +144,6 @@ func TestVisualJournalIdentity(t *testing.T) {
 		t.Fatal("replayed observation")
 	}
 	for _, f := range []func(*visualTurn){
-		func(s *visualTurn) { s.Kind = "other" },
 		func(s *visualTurn) { s.Scope = "screen-two" },
 		func(s *visualTurn) { s.Depth = 3 },
 		func(s *visualTurn) { s.After = 17 },
@@ -190,7 +189,7 @@ func TestVisualJournalRender(t *testing.T) {
 	var j visualJournal
 	j.publish(first, reply)
 	calls := 0
-	h := inklingVisualProvider(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := visualComplete(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		var p CompletionRequest
 		if json.NewDecoder(r.Body).Decode(&p) != nil || len(p.Media) != 2 || !bytes.Equal(p.Media[0].Data, first.pinned.jpeg) || !bytes.Equal(p.Media[1].Data, cmd.pinned.jpeg) {

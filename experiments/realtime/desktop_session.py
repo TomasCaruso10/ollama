@@ -18,20 +18,8 @@ from incremental import incremental
 
 class VisualSession:
     def __init__(
-        self,
-        port,
-        timeout=60,
-        *,
-        endpoint="session",
-        rewind=False,
-        window=False,
-        provider="inkling2",
+        self, port, timeout=60, *, endpoint="session", rewind=False, window=False
     ):
-        if provider not in ("inkling2", "terra") or (
-            provider == "terra" and endpoint != "converse"
-        ):
-            raise ValueError("unsupported visual provider")
-        self.provider = provider
         if window and (endpoint != "converse" or rewind):
             raise ValueError("incompatible observation window")
         if endpoint not in ("session", "converse"):
@@ -84,19 +72,6 @@ class VisualSession:
             raise
 
     def send(self, op, **data):
-        # Bind the selected provider at the wire boundary, not in the
-        # historical prompt, dialogue or desktop decision code.
-        if self.provider == "terra" and op in ("next", "stage", "commit"):
-            turn = data["payload"]
-            if turn.get("kind") != "inkling2" or turn.get("effort") not in (
-                "none",
-                "low",
-            ):
-                raise ValueError("expected a native visual turn")
-            data["payload"] = turn | {
-                "kind": "terra",
-                "budget": min(192, turn["budget"]),
-            }
         line = json.dumps(dict(op=op, **data), separators=(",", ":")).encode() + b"\n"
         if len(line) > 8 << 20:
             raise ValueError("oversized request")

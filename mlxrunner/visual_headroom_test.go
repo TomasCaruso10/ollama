@@ -64,7 +64,7 @@ func TestVisualHeadroomRelay(t *testing.T) {
 			enc.Encode(CompletionResponse{Done: true, DoneReason: reason, EvalCount: 896})
 		})
 		out := make(chan visualUpdate, 70)
-		result := runVisualJob(withVisualFrame(t.Context(), v), inklingVisualProvider(engine), visualCommand{ID: 11, Payload: body}, out)
+		result := runVisualJob(withVisualFrame(t.Context(), v), visualComplete(engine), visualCommand{ID: 11, Payload: body}, out)
 		close(out)
 		if len(out) != 39 || requests != 1 {
 			t.Fatalf("requests %d, progress %d", requests, len(out))

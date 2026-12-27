@@ -33,7 +33,7 @@ func (d *visualRevision) begin(cmd visualCommand) {
 	if json.Unmarshal(cmd.Payload, &p) != nil || p.Prepare || p.Verify || len(p.Previous) != 0 {
 		return
 	}
-	d.native = cmd.acceptsKind(p.Kind) && p.Steps == 0
+	d.native = p.Kind == "inkling2" && p.Steps == 0
 	if !d.native && (p.Steps < 1 || p.Steps > 128) {
 		return
 	}
