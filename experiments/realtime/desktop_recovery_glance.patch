@@ -1,0 +1,11 @@
+--- a/desktop_window.py
++++ b/desktop_window.py
+@@ -119,7 +119,7 @@
+             raise ValueError("window size")
+         if not live():
+             return cancel
+-        payload = turn_payload(q, "low")
++        payload = turn_payload(q, "minimal", contract="proof")
+         payload["changes"] = len(prior_views)
+         self.reset_epoch()
+         receipt = []

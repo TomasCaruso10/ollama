@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Jarvis · Recuperación visual</title>
+<style>
+:root{color-scheme:dark;--page:#08121d;--panel:#101f2e;--ink:#f1f6ff;--muted:#b6c8d9;--edge:#2a4055;--mint:#6fe9c4;--orange:#ffb78e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 86% 0%,#113236 0,transparent 46rem),var(--page);color:var(--ink);font:16px/1.54 system-ui,-apple-system,sans-serif}
+main{max-width:1170px;margin:auto;padding:0 clamp(17px,4vw,48px) 34px}
+header,footer,nav,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:24px 0 18px;border-bottom:1px solid var(--edge)}
+.logo{font:800 1rem/1.4 system-ui;letter-spacing:.16em;color:var(--ink)}
+small,.tag,time{display:block;font:650 .8rem/1.45 ui-monospace,monospace;letter-spacing:.065em;color:var(--mint)}
+time,.subtle{color:var(--muted)}
+strong{color:var(--ink)}
+p{color:var(--muted);margin:.75rem 0 1.25rem;max-width:65ch}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(2.55rem,5vw,4.25rem);margin-top:.62rem}
+h2{font-size:clamp(1.4rem,2.5vw,1.85rem);margin-top:.5rem}
+h3{font-size:1.19rem;margin:0}
+a{font-weight:650;color:var(--mint);text-underline-offset:.28rem;text-decoration-thickness:1px}
+a:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+a:hover{color:#e1fff4}
+nav{justify-content:flex-start;gap:14px 24px}
+nav a{white-space:normal}
+.primary{background:var(--mint);color:#0a211f;border-radius:.58rem;padding:.78rem 1.1rem;text-decoration:none}
+.primary:hover{background:#a3f8dc;color:#0a211f}
+section,article,aside,figure{min-width:0}
+.hero,.cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.1rem}
+.hero{align-items:center;padding:2.3rem 0;gap:clamp(1.3rem,4.5vw,4.6rem)}
+.hero p{font-size:1.07rem}
+article,aside{border:1px solid var(--edge);border-radius:1rem;padding:clamp(18px,2.25vw,30px);background:var(--panel);display:flex;flex-direction:column}
+article nav{margin-top:auto}
+aside{background:linear-gradient(133deg,#18333e,#122536);border-color:#356160;padding:clamp(13px,1.6vw,23px)}
+.meta{margin:0 0 .8rem}
+.stage{position:relative}
+.stage input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0}
+.choices{display:flex;gap:5px;margin:0 0 .6rem}
+label{flex:auto;text-align:center;padding:.58rem .1rem;border-radius:.5rem;background:#0a1825;color:#d5e3ed;font-weight:650;font-size:.88rem;cursor:pointer}
+#a:checked~.choices [for=a]{background:var(--orange);color:#2b160d}
+#b:checked~.choices [for=b],#c:checked~.choices [for=c]{background:var(--mint);color:#0e2224}
+#a:focus-visible~.choices [for=a],#b:focus-visible~.choices [for=b],#c:focus-visible~.choices [for=c]{outline:2px solid white;outline-offset:2px}
+figure{display:none;margin:0}
+#a:checked~.a,#b:checked~.b,#c:checked~.c{display:block}
+.crop{position:relative;width:100%;aspect-ratio:420/126;overflow:hidden;border-radius:.48rem;background:#fff}
+.crop img{width:190.4762%;height:auto;position:absolute;left:-90.4762%;top:-301.5873%}
+figcaption{color:#cbdbe7;padding:.78rem 0 0;font-size:.93rem;min-height:4rem}
+.rename{margin:1.4rem 0 .25rem}
+.rename div{min-width:0}
+.pane{aspect-ratio:260/54;overflow:hidden;position:relative;border-radius:.5rem;margin:.6rem 0}
+.pane img{width:307.6923077%;height:auto;position:absolute;left:-65.3846154%;top:-490.7407407%}
+.deskhead{position:relative;aspect-ratio:206/88;overflow:hidden;border-radius:.5rem;margin:.5rem 0}
+.deskhead img{position:absolute;left:0;top:0;width:388.3495146%;height:auto}
+.hpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;margin:.65rem 0 .3rem}
+.hpair div{min-width:0}
+.inventory{margin-bottom:1.1rem}
+.inventory .cards{margin-top:.2rem}
+.inventory p{max-width:84ch}
+.inventory .strip{position:relative;aspect-ratio:206/42;overflow:hidden;border-radius:.5rem;margin:.65rem 0}
+.inventory img{position:absolute;left:0;top:-126.190476%;width:388.3495146%;height:auto}
+.inventory code{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.hpair span{font-size:.94rem}
+.warn{color:var(--orange)}
+.num{font:650 .84rem ui-monospace,monospace;color:var(--mint);letter-spacing:.06em}
+.explain{font-size:.94rem;margin:1.45rem 0 .95rem}
+footer{border-top:1px solid var(--edge);padding-top:1.3rem;margin-top:1.3rem;font-size:.9rem}
+footer p{margin:0}
+@media(max-width:800px){.hero,.cards{grid-template-columns:minmax(0,1fr)}main{max-width:640px}.hero{padding:1.6rem 0}header{padding-top:16px;gap:6px}.hero p{font-size:1rem}h1{font-size:clamp(2.3rem,8.7vw,3.6rem)}figcaption{min-height:5rem}label{font-size:.82rem}.cards{gap:.85rem}}
+@media(max-width:380px){label{font-size:.76rem}.stage figcaption{font-size:.89rem}.hero nav{gap:1rem}small,time{font-size:.74rem}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="logo">JARVIS &nbsp;/&nbsp; REALTIME</span><time datetime="2026-12-25">25 DIC 2026 · LABORATORIO LOCAL</time></header>
+<section class="hero" aria-label="Presentación">
+<div>
+<small>INKLING 2 MINI · UBUNTU + M1 MAX</small>
+<h1>Una segunda mirada antes de cerrar.</h1>
+<p>En tres de las diez fichas, Inkling quiso terminar con el número correcto en pantalla, pero sin guardar la nota. Al revisar una imagen nueva eligió guardar en los tres casos.</p>
+<nav><a class="primary" href="Jarvis-Recuperacion.webm">Ver el resumen · 60 s</a><a href="Jarvis-Cierre.html">Después de DONE</a><a href="Jarvis-Cruce.html">Comparar 49 y 490</a></nav>
+</div>
+<aside>
+<div class="meta"><h3>Lago · 58 + 36 = 94</h3><small>NOTA AMPLIADA</small></div>
+<div class="stage" role="group" aria-label="Estados de la nota">
+<input name="step" id="a" type="radio" checked><input name="step" id="b" type="radio"><input name="step" id="c" type="radio">
+<div class="choices"><label for="a">1 · Error</label><label for="b">2 · Corrección</label><label for="c">3 · Guardado</label></div>
+<figure class="a"><div class="crop"><img src="data:image/jpeg;base64,@IMG11@" alt="Nota con el número 940"></div><figcaption>El banco agregó un <strong>0</strong> sin avisar. La calculadora decía 94, pero la nota pasó a 940.</figcaption></figure>
+<figure class="b"><div class="crop"><img src="data:image/jpeg;base64,@IMG13@" alt="Texto corregido a 94, con el punto junto al título"></div><figcaption>Inkling seleccionó el texto y escribió <strong>94</strong>. El punto junto al título todavía indica cambios sin guardar.</figcaption></figure>
+<figure class="c"><div class="crop"><img src="data:image/jpeg;base64,@IMG15@" alt="Nota con 94 sin el indicador de cambios pendientes"></div><figcaption>Después de la revisión envió <strong>Ctrl+S</strong>. Desapareció el punto y el archivo quedó con 94. Se comprobó al cerrar.</figcaption></figure>
+</div>
+</aside>
+</section>
+<section class="inventory" aria-label="Contraste de la lista">
+<aside>
+<span class="num">UNA CORRECCIÓN ESPONTÁNEA &nbsp; / &nbsp; ARCHIVOS Y NOTA</span>
+<h2>La lista estaba bien, pero sobraba texto</h2>
+<p>Inkling escribió los dos nombres delante del texto anterior. Después seleccionó todo, borró y volvió a escribir. Esta vez guardó <strong>zanja.txt campo.txt</strong> sin el sobrante. Los archivos originales siguieron en su lugar.</p>
+<div class="cards">
+<div><h3 class="warn">A · Primera escritura</h3>
+<div class="strip"><img src="data:image/jpeg;base64,@ListA@" alt="Nombres correctos seguidos por el comienzo de Inventario"></div>
+Orden A→B: <code>@AinAB@</code><br>Orden B→A: <code>@AinBA@</code></div>
+<div><h3>B · Después de reemplazar</h3>
+<div class="strip"><img src="data:image/jpeg;base64,@ListB@" alt="Nombres correctos, sin texto anterior"></div>
+Orden A→B: <code>@BinAB@</code><br>Orden B→A: <code>@BinBA@</code></div>
+</div>
+<p class="explain">Las órdenes de arriba son respuestas de una reproducción sin teclado. Se repitieron cuatro consultas previas y en la quinta se cambió solo la imagen actual. Son dos JPEG originales, ambos anteriores al guardado. Se muestran ampliados; el modelo recibió todo el escritorio. La sesión real es el noveno episodio de «Encargos» en la edición completa.</p>
+</aside>
+</section>
+<article style="margin-bottom:1.1rem">
+<span class="num">ERROR PROPIO &nbsp; / &nbsp; SIN UNA NUEVA ORDEN</span>
+<h2>Escribió el nombre en el buscador</h2>
+<p>Quería renombrar un archivo y terminó en una búsqueda sin resultados. Volvió a la carpeta, eligió el archivo y confirmó el nuevo nombre con su última tecla. Mirá los nueve gestos y el resultado, o las ocho repeticiones con otros nombres. En la sesión sin cortes, el error aparece en <strong>4:28</strong> y el cambio se confirma en <strong>5:54</strong>.</p>
+<nav><a class="primary" href="Jarvis-Rectificacion.html">Seguir la recuperación</a><a href="Jarvis-SinCortes.webm">Sin cortes · 5:55</a><a href="Jarvis-Busqueda.html">Ver las ocho pruebas</a></nav>
+<div class="cards rename">
+<div>
+<h3 class="warn">A · Confirmó la extensión repetida</h3>
+<div class="pane"><img src="data:image/jpeg;base64,@nameA@" alt="sur67.txt.txt seleccionado en el diálogo de cambio de nombre"></div>
+Después de seleccionar todo, apretó <strong>Enter</strong>. En la carpeta quedó <strong>sur67.txt.txt</strong>.
+</div>
+<div>
+<h3>B · Volvió a escribir el nombre</h3>
+<div class="pane"><img src="data:image/jpeg;base64,@nameB@" alt="mar28.txt.txt seleccionado antes de corregirlo"></div>
+También seleccionó todo, pero esta vez escribió <strong>mar28.txt</strong> de nuevo. Confirmó y quedó un solo <strong>.txt</strong>.
+</div>
+</div>
+<p class="explain">Dos de las ocho repeticiones. Las ampliaciones muestran el campo justo antes de la decisión. El banco no escribió ni la primera ni la segunda extensión.</p>
+</article>
+<article style="margin-bottom:1.1rem">
+<span class="num">CASO DESTACADO &nbsp; / &nbsp; CAMBIAR DE IDEA</span>
+<h2>La cuenta dentro de Caja</h2>
+<p>Con la carpeta cerrada, Inkling anticipó <strong>«Total 65»</strong>. Al abrirla encontró <strong>91-18.txt</strong>. Aunque la primera lectura seguía en sus notas, hizo la cuenta y guardó <strong>«Total 73»</strong>. Compará el original con cuatro controles.</p>
+<nav><a href="Jarvis-Caja.html">Ver los tres momentos</a><a href="Jarvis-Ocultos.html">Reproducir los cuatro controles</a></nav>
+</article>
+<section class="cards" aria-label="Colecciones de ensayos">
+<article>
+<span class="num">01 &nbsp; / &nbsp; 10 DE 10</span>
+<h2>Una orden, tres programas</h2>
+<p>Leer la ficha, crear una carpeta, resolver la cuenta y guardar solo el resultado. Diez fichas reservadas, dos orientaciones, un intento por escritorio. La mediana fue de <strong>2 min 54 s</strong>.</p>
+<nav><a href="Jarvis-Diez.html">Abrir las diez fichas</a><a href="Jarvis-Revision.html">Ver seis ensayos previos</a></nav>
+</article>
+<article>
+<span class="num">02 &nbsp; / &nbsp; @REF@ DE 9 EN LA REFERENCIA</span>
+<h2>Los mismos encargos con el modo anterior</h2>
+<p>Se ejecutó después la configuración de referencia con los mismos plazos, modelo y consignas. El primer JPEG coincidió en @MATCH@ de nueve pares. Loma se excluyó por un corte tras 11 gestos. Isla se abrió aparte tras un corte sin gestos. Se compara el conjunto de cambios, no una función aislada.</p>
+<nav><a href="Jarvis-Referencia.html">Ver la referencia</a></nav>
+</article>
+<article>
+<span class="num warn">03 &nbsp; / &nbsp; 2 DE 4 CORREGIDOS</span>
+<h2>Un cero de más</h2>
+<p>Lago y Valle terminaron con <strong>94 y 48</strong>. Monte y Orilla guardaron <strong>490 y 830</strong> en lugar de 49 y 83. Estos cuatro errores fueron inducidos y no forman parte del 10/10.</p>
+<nav><a href="Jarvis-Cero.html">Ver los cuatro intentos</a></nav>
+</article>
+<article>
+<span class="num">04 &nbsp; / &nbsp; @MIX@ DE 10</span>
+<h2>Diez consignas diferentes</h2>
+<p>Buscar un archivo dentro de una carpeta, moverlo, completar celdas de Calc o guardar un inventario. Se cambió el trabajo solicitado, sin volver a ajustar el agente.</p>
+<nav><a href="Jarvis-Transferencia.html">Explorar el segundo conjunto</a></nav>
+</article>
+</section>
+<section class="cards" aria-label="Generalización e interferencias" style="margin-top:1.1rem">
+<article>
+<span class="num">05 &nbsp; / &nbsp; DESARROLLO</span>
+<h2>Lectura antes de actuar</h2>
+<p>Con las diez órdenes ya conocidas, la lectura breve (G) completó <strong>@BRIEF@/10</strong> y la directa (H), <strong>@DIRECT@/10</strong>. En H solo cambió el esfuerzo de la lectura inicial. Las acciones se siguieron razonando.</p>
+<nav><a href="Jarvis-Lectura.html">Lectura breve</a><a href="Jarvis-Directa.html">Lectura directa</a></nav>
+</article>
+<article>
+<span class="num">06 &nbsp; / &nbsp; @FRESH@ DE 10 · PERFIL @PICK@</span>
+<h2>Otras palabras y otros datos</h2>
+<p>Un solo modo elegido antes de arrancar. Diez tareas con redacciones y datos distintos en los programas ya conocidos. No se mezclan con las diez fichas ni con los ensayos de desarrollo.</p>
+<p>En el cuarto encargo, la revisión movió un segundo archivo sin permiso. Después del fallo probamos una advertencia más conservadora (K): <strong>@CAUTIOUS@/10</strong> sobre los mismos casos, ya conocidos.</p>
+<nav><a href="Jarvis-Nuevas.html">Abrir las diez variaciones</a><a href="Jarvis-Cautela.html">Contrastar con K</a></nav>
+</article>
+<article>
+<span class="num warn">07 &nbsp; / &nbsp; TECLA EXTERNA · F</span>
+<h2>Volver a mirar la nota</h2>
+<p>El banco intenta agregar un cero después de la tercera escritura. Con la versión original de la revisión se completaron <strong>@ZF@/10</strong> fichas. Correcciones guardadas entre los errores visibles: <strong>@CF@ de @SF@</strong>.</p>
+<nav><a href="Jarvis-CeroF.html">Comparar con el aviso original</a></nav>
+</article>
+<article>
+<span class="num warn">08 &nbsp; / &nbsp; TECLA EXTERNA · J</span>
+<h2>Seleccionar no es corregir</h2>
+<p>Las mismas fichas con un aviso diferente solo si se repiten gestos. Se completaron <strong>@ZJ@/10</strong> y se guardaron <strong>@CJ@ de @SJ@</strong> correcciones ante errores visibles. No se le dio la cifra correcta al modelo.</p>
+<nav><a href="Jarvis-CeroJ.html">Comparar con el aviso nuevo</a></nav>
+</article>
+<article>
+<span class="num">09 &nbsp; / &nbsp; DESARROLLO · L</span>
+<h2>El destino de las teclas</h2>
+<p>Que un objeto se vea seleccionado no significa que vaya a recibir la próxima tecla. El perfil L leyó los datos por ubicación y recordó el destino del puntero. Completó <strong>@FOCUS@/10</strong> trabajos ya conocidos.</p>
+<nav><a href="Jarvis-Foco.html">Ver la prueba de foco</a></nav>
+</article>
+<article>
+<span class="num">10 &nbsp; / &nbsp; NUEVA SERIE · @CHOSEN@</span>
+<h2>Cambiar también los requisitos</h2>
+<p>Primero elegimos un solo perfil dando prioridad a conservar los archivos ajenos. Después cambió la tarea: dos celdas en vertical, una lista de Z a A, un nombre sin extensión y más. Completó <strong>@NOVEL@/10</strong> en los mismos programas.</p>
+<nav><a href="Jarvis-Variedad.html">Ver las diez pruebas</a></nav>
+</article>
+<article>
+<span class="num">11 &nbsp; / &nbsp; DESARROLLO · R Y S</span>
+<h2>Recordar dónde estaba el puntero</h2>
+<p>En las diez escenas ya conocidas del bloque 10, un historial que asocia cada tecla con el último destino del puntero resolvió <strong>@RECEIPT@/10</strong> con R. Con S también cambiaron el texto de la guía y el aviso sobre Alt+Tab: <strong>@SPANISH@/10</strong>.</p>
+<nav><a href="Jarvis-Posicion.html">R · Posiciones</a><a href="Jarvis-Idioma.html">S · Guía en español</a></nav>
+</article>
+<article>
+<span class="num">12 &nbsp; / &nbsp; NUEVA SERIE · @LAST@</span>
+<h2>Una configuración para los diez encargos</h2>
+<p>Una vez elegido el perfil, cambiaron los datos y la redacción. Incluye una cuenta dentro de una carpeta cerrada y un archivo que no debía moverse. Se cumplieron todos los requisitos en <strong>@PORTFOLIO@/10</strong>. El aviso de cierre se evalúa aparte.</p>
+<nav><a href="Jarvis-Encargos.html">Abrir la evaluación</a></nav>
+</article>
+<article>
+<span class="num">13 &nbsp; / &nbsp; DESARROLLO · T Y U</span>
+<h2>Las teclas después de escribir</h2>
+<p>Las escenas del bloque 12 pasan a ser conocidas. Al destacar el último evento y los gestos posteriores a la escritura, T completó <strong>@RECENT@/10</strong>. Al cambiar también la presentación y la guía, U completó <strong>@COMPACT@/10</strong>. No hay guardado automático.</p>
+<nav><a href="Jarvis-Ultima.html">T · Último evento</a><a href="Jarvis-Compacto.html">U · Versión breve</a></nav>
+</article>
+<article>
+<span class="num">14 &nbsp; / &nbsp; CONFIRMACIÓN · @FINAL@</span>
+<h2>Diez documentos nuevos</h2>
+<p>Un solo perfil, elegido antes de ver estos resultados. Siete encargos requieren dos programas y tres requieren tres. Se completaron <strong>@CONFIRMED@/10</strong>. En el episodio 10, Giros, corrigió «Pago -23» a «Pago 62». En disco seguía «Falta calcular». El marcador muestra el primer intento de cierre.</p>
+<nav><a href="Jarvis-Confirmacion.html">Ver los diez resultados</a></nav>
+</article>
+</section>
+<article style="margin-top:1.1rem">
+<span class="num">CONTROL DE VENTANAS &nbsp; / &nbsp; 10 PARES</span>
+<h2>La planilla podía tapar una pista</h2>
+<p>En ambos escritorios se ven las mismas 206 columnas del editor. Al cambiar el ancho de la ventana que queda detrás aparece el punto junto al título. Estos cuatro recortes corresponden a una calibración sin modelo, con el texto neutro «Modelo 42».</p>
+<div class="hpair">
+<div>
+<h3>Título cubierto</h3>
+<div class="deskhead"><img src="data:image/png;base64,@modified800@" alt="Nota modificada, sin título a la vista"></div><span>Antes de guardar</span>
+<div class="deskhead"><img src="data:image/png;base64,@saved800@" alt="Nota guardada, sin título a la vista"></div><span>Después de guardar</span>
+</div>
+<div>
+<h3>Título visible</h3>
+<div class="deskhead"><img src="data:image/png;base64,@modified420@" alt="Punto a la izquierda del título abreviado"></div><span>Antes · con punto</span>
+<div class="deskhead"><img src="data:image/png;base64,@saved420@" alt="El punto desapareció al guardar"></div><span>Después · sin punto</span>
+</div>
+</div>
+<p>En los ensayos con Inkling: <strong>@COVERED@/10</strong> encargos completos con el título cubierto y <strong>@SHOWN@/10</strong> con el título a la vista. Cambió también cómo se dibuja el nombre: no se puede atribuir una diferencia solo al punto.</p>
+<nav><a href="Jarvis-TituloCalc.html">Cinco pares de planilla</a><a href="Jarvis-TituloCuenta.html">Cinco pares de calculadora</a></nav>
+</article>
+<article style="margin-top:1.1rem">
+<span class="num">PRUEBA RETROSPECTIVA &nbsp; / &nbsp; SIN DISPOSITIVOS</span>
+<h2>Una cosa es detectar el error y otra es corregirlo</h2>
+<p>La nota está bien, tiene un cero de más o ya se guardó. Compará 32 imágenes y las respuestas de Inkling en dos configuraciones. Esta vez el modelo no podía intervenir.</p>
+<p>En el control adicional comparamos la última imagen sola (A), la primera y la última (B) y dos copias de la última (C). La tabla incluye ambas pruebas, con una fila por observación.</p>
+<nav><a href="Jarvis-Diagnostico.html">Inspeccionar las respuestas</a><a href="Lecturas.csv">Comparar las cinco condiciones</a></nav>
+</article>
+<p class="explain">Los visores reproducen capturas originales de escritorios aislados. Usá el marcador de cada episodio para saltar a la revisión o al desenlace. El video tiene cortes, sin acelerar. No hace falta iniciar Ollama ni conectarse a Internet.</p>
+<footer><p>Un aviso de fin no acredita el resultado. Las notas se comprobaron en disco.</p><nav><a href="Resultados.csv">Resultados por episodio</a><a href="Informe-Jarvis.md">Informe técnico</a><a href="SHA256SUMS.txt">Huellas de archivos</a></nav></footer>
+</main></body></html>

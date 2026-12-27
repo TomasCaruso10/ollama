@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-@SCRIPT@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Jarvis · Después de DONE</title>
+<style>@CSS@
+#outcome{overflow-wrap:anywhere} #headline{overflow-wrap:anywhere} #compare{font-size:.96rem}
+#winner{color:var(--mint);font-weight:800}#winner.fail{color:var(--sand)}
+</style>
+</head>
+<body>
+<main>
+<header><b class="logo">JARVIS / REALTIME</b><small>03 CASOS · INKLING 2 MINI</small></header>
+<h1>Después de <span style="color:var(--mint)">DONE</span></h1>
+<p class="lead">Inkling propuso terminar. Le pedimos una última comprobación visual. En un caso guardó el resultado, en otro movió un archivo de más y en el tercero no corrigió nada.</p>
+<nav class="tabs" id="cases" aria-label="Tres casos"></nav>
+<article>
+<figure>
+<div id="viewport" class="viewport"><img id="screen" width="800" height="600" alt="Escritorio de ensayo"></div>
+<figcaption class="tag"><span id="time"></span><small id="hash"></small><button aria-controls="viewport" id="zoom" aria-pressed="false">Ampliar</button></figcaption>
+</figure>
+<aside>
+<div class="steps" aria-label="Momentos">
+<button id="open0">1 · Primer fin</button>
+<button id="open1">2 · Revisión</button>
+<button id="open2">3 · Cierre</button>
+</div>
+<div class="box" aria-live="polite">
+<small id="phase"></small><h2 id="headline"></h2><p id="why"></p>
+</div>
+<p id="compare">Resultado final: <span id="winner"></span></p>
+<details id="record"><summary>Ver entradas y nota en disco</summary><p id="outcome"></p><ol id="actions"></ol><p>Se enumeran solo entradas físicas del modelo. Una propuesta de cierre o un rechazo no envían teclas.</p></details>
+</aside>
+</article>
+<details><summary>Cómo leer las imágenes</summary>
+<p>Cada imagen es el JPEG usado en una consulta, antes de la respuesta que se muestra. Los tiempos en segundos parten de la primera consulta del encargo. Se verificaron los archivos solo al final. La comprobación no recibe pistas del evaluador ni el contenido del disco.</p>
+<p>Trigo pertenece a la reserva de diez fichas (F). Traslado y Fórmula son dos de las diez variaciones con otros pedidos (H). Estos ejemplos se seleccionaron para explicar el comportamiento y no para estimar su frecuencia. Todas las sesiones transcurrieron en escritorios aislados.</p>
+</details>
+<footer><span>Laboratorio local · imágenes originales · sin conexión</span><span>Elegí un caso y recorré los tres momentos.</span></footer>
+</main>
+<script type="application/json" id="samples">@DATA@</script>
+<script>
+"use strict";
+const get=id=>document.getElementById(id), samples=JSON.parse(get("samples").textContent);
+const steps=[0,1,2].map(n=>get("open"+n));
+let active=0;
+const cases=samples.map((d,i)=>{
+ const b=document.createElement("button");
+ b.textContent=d.title;
+ b.onclick=()=>{active=i;get("record").open=false;zoom(false);paint(0)};
+ get("cases").append(b);return b
+});
+function paint(phase){
+ const d=samples[active],f=d.frames[phase];
+ cases.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===active)));
+ steps.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===phase)));
+ get("screen").src="data:image/jpeg;base64,"+f.jpeg;
+ get("screen").alt=d.title+" · "+d.text[phase];
+ get("time").textContent="Pedido "+f.id+" · +"+f.s.toFixed(1).replace(".",",")+" s";
+ get("hash").textContent=f.sha.slice(0,12);get("hash").title=f.sha;
+ get("phase").textContent=["CIERRE PROPUESTO","NUEVA INFERENCIA","CIERRE ACEPTADO"][phase];
+ get("headline").textContent=f.reply;
+ get("why").textContent=d.text[phase];
+ get("winner").textContent=d.ok?"Trabajo completo":"Trabajo fallido";
+ get("winner").className=d.ok?"":"fail";
+ get("outcome").textContent="Nota en disco: "+JSON.stringify(d.note);
+ get("actions").replaceChildren(...d.actions.map(v=>{const item=document.createElement("li"); item.textContent=v;return item}));
+}
+function zoom(on){
+ const v=get("viewport");v.classList.toggle("full",on);
+ if(!on){v.scrollTop=0;v.scrollLeft=0}
+ get("zoom").textContent=on?"Ajustar":"Ampliar";
+ get("zoom").setAttribute("aria-pressed",String(on))
+}
+steps.forEach((el,k)=>el.onclick=()=>paint(k));
+get("zoom").onclick=()=>zoom(!get("viewport").classList.contains("full"));
+paint(0);
+</script>
+</body>
+</html>

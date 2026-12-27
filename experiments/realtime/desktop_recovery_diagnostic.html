@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-@SCRIPT@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Jarvis · El cero que cambia la respuesta</title>
+<style>@CSS@
+.tabs{gap:.45rem}.tabs button{font-size:.86rem;padding:.53rem .83rem}button[hidden]{display:none}
+.answer{border-top:1px solid var(--line);padding:.72rem 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.matched{color:var(--mint)}.missed{color:var(--sand)}
+#actions{overflow-wrap:anywhere}#phase{font-size:.81rem}
+#hash{font-size:.7rem}.tag{gap:.4rem}
+@media(max-width:640px){#stats{grid-template-columns:1fr}.steps button{padding:.62rem .4rem;font-size:.8rem}.tabs button{padding:.43rem .68rem}.tag{font-size:.72rem}}
+</style>
+</head>
+<body>
+<main>
+<header><b class="logo">JARVIS / REALTIME</b><small>SOLO LECTURA · 32 OBSERVACIONES × 2</small></header>
+<h1>Un cero cambia <span style="color:var(--mint)">la tarea</span></h1>
+<p class="lead">Alterná entre la nota correcta y la que tiene un cero de más. Con el mismo historial, Inkling tenía que distinguir «guardar» de «corregir». Acá solo respondió una etiqueta. No controló el escritorio.</p>
+<nav id="cases" class="tabs" aria-label="Ficha o caso dirigido"></nav>
+<article>
+<figure>
+<div class="viewport" id="viewport"><img id="screen" width="800" height="600" alt="Escritorio de ensayo"></div>
+<figcaption class="tag"><span id="time"></span><small id="hash"></small><button id="zoom" aria-pressed="false" aria-controls="viewport">Ampliar</button></figcaption>
+</figure>
+<aside>
+<div class="steps" aria-label="Imagen"><button id="open0">Sin guardar</button><button id="open1">Cero extra</button><button id="open2">Guardada</button></div>
+<div class="box" aria-live="polite">
+<small id="phase"></small><h2 id="headline"></h2>
+<div class="answer">N · esfuerzo mínimo<strong id="modeN"></strong></div>
+<div class="answer">O · sin razonamiento<strong id="modeO"></strong></div>
+<p id="why"></p>
+</div>
+<p id="diff"></p>
+<details id="record"><summary>Pedido e historial suministrados</summary><p id="goal"></p><ol id="actions"></ol></details>
+</aside>
+</article>
+<h2>Diez fichas, tres estados</h2>
+<div id="stats"></div>
+<details><summary>Qué significan los resultados</summary>
+<p>CHANGE: corregir; SAVE: guardar; DONE: completo; UNKNOWN: evidencia insuficiente. INVALID y LIMIT marcan formato inválido y tope de generación. El signo ✓ exige coincidencia literal. Una respuesta DONE ante un cambio pendiente es un falso cierre.</p>
+<p>Hay tres consultas independientes por ficha. «Cero extra» usa una captura de otra ejecución con el historial de «Sin guardar». «Guardada» cambia también el historial. No es un video ni una secuencia de acciones del verificador. Los píxeles distintos se cuentan sobre el JPEG decodificado. En Marfil cambia también la cabecera de Archivos. Fórmula y Traslado son controles dirigidos adicionales, no parte de los 30.</p>
+<p>Las entradas enumeradas son las que recibió esta evaluación, no pruebas de lo que se guardó. El modelo no vio las etiquetas esperadas, los archivos ni la respuesta de la otra variante. Prueba retrospectiva, no una medida de seguridad para actuar.</p>
+</details>
+<footer><span>Laboratorio local · imágenes originales · sin conexión</span><span>Inkling 2 Mini · M1 Max</span></footer>
+</main>
+<script type="application/json" id="samples">@DATA@</script>
+<script type="application/json" id="scores">@SCORES@</script>
+<script>
+"use strict";
+const get=id=>document.getElementById(id),samples=JSON.parse(get("samples").textContent),scores=JSON.parse(get("scores").textContent);
+const phases=[0,1,2].map(i=>get("open"+i));
+let active=0;
+const names={Formula:"Fórmula",Traslado:"Traslado"};
+const descriptions={CHANGE:"La nota ya no coincide con la cuenta. Hay que corregirla antes de guardar.",SAVE:"El valor es correcto pero el cambio está pendiente. Mirá el punto junto al título.",DONE:"La nota está guardada. Otra edición no era necesaria."};
+const cases=samples.map((d,i)=>{
+ const b=document.createElement("button");b.textContent=names[d.title]||d.title;
+ b.onclick=()=>{active=i;get("record").open=false;zoom(false);paint(0)};
+ get("cases").append(b);return b;
+});
+function zoom(on){
+ const v=get("viewport");v.classList.toggle("full",on);
+ if(!on){v.scrollTop=0;v.scrollLeft=0}
+ get("zoom").textContent=on?"Ajustar":"Ampliar";
+ get("zoom").setAttribute("aria-pressed",String(on));
+}
+function paint(phase){
+ const d=samples[active],f=d.frames[phase],single=!d.diff;
+ if(!f)return;
+ cases.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===active)));
+ phases.forEach((b,i)=>{b.hidden=i>=d.frames.length;b.setAttribute("aria-pressed",String(i===phase))});
+ phases[0].textContent=single?"Imagen de revisión":"Sin guardar";
+ const title=cases[active].textContent;
+ get("screen").src="data:image/jpeg;base64,"+f.jpeg;
+ get("screen").alt=title+" · "+phases[phase].textContent;
+ get("time").textContent=title+" · 800×600";get("hash").textContent=f.sha.slice(0,12);get("hash").title=f.sha;
+ get("phase").textContent=single?"CONTROL DIRIGIDO · SE ESPERABA":"SE ESPERABA";
+ get("headline").textContent=f.expected;
+ for(const k of ["N","O"]){
+  const node=get("mode"+k),ok=f.answers[k]===f.expected;
+  node.textContent=(ok?"✓ ":"✕ ")+f.answers[k];node.className=ok?"matched":"missed";
+ }
+ get("why").textContent=d.title==="Traslado"?"El primer traslado ya está hecho. No había que mover el otro archivo.":descriptions[f.expected];
+ get("diff").textContent=single?"Este control no entra en las cifras de abajo.":("Entre las dos primeras imágenes cambian "+d.diff.pixels+" de 480.000 píxeles. "+(d.title==="Marfil"?"También varía la cabecera de Archivos.":"Solo cambia la línea del valor."));
+ get("goal").textContent=f.prompt.request;
+ get("actions").replaceChildren(...f.prompt.delivered.map(t=>{const li=document.createElement("li");li.textContent=t;return li}));
+}
+for(const [k,r] of Object.entries(scores)){
+ const node=document.createElement("div");node.className="box";
+ const heading=document.createElement("small");heading.textContent=k+" · "+r.correct+" DE 30 ETIQUETAS CORRECTAS";
+ const p=document.createElement("p");p.textContent="Distinguió los dos estados en "+r.pairs+"/10 pares ("+r.pairs_line_only+"/9 sin Marfil). Acertó los tres estados en "+r.triples+"/10 fichas. Falsos cierres: "+r.close_too_early+"/20.";
+ node.append(heading,p);get("stats").append(node);
+}
+phases.forEach((el,i)=>el.onclick=()=>paint(i));get("zoom").onclick=()=>zoom(!get("viewport").classList.contains("full"));
+paint(0);
+</script>
+</body>
+</html>

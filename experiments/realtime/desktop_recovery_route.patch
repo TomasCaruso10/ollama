@@ -1,0 +1,39 @@
+--- a/desktop_tandem.py
++++ b/desktop_tandem.py
+@@ -1,7 +1,7 @@
+ """Two or three independent, interactive applications. No window-management loop.
+ 
+-X11 itself follows the physical pointer. The placement and keyboard policy
+-are set once before the first observation. The only additional image data
++Windows are placed once before the first observation. Pointer-root routing
++is renewed on each authorized pointer gesture. The only additional image data
+ is the X server's own cursor. For the drawer tasks the requested filename
+ isn't visible until the model exposes it. These are setup fixtures, not plans.
+ """
+@@ -155,6 +155,7 @@
+     def __init__(self, sc):
+         self.screen = sc
+         self.actor = sc.actor
++        self.actor.pointer_root_on_motion = True
+         if (
+             not sc.d.has_extension("XFIXES")
+             or sc.d.xfixes_query_version().major_version < 2
+--- a/desktop_actions.py
++++ b/desktop_actions.py
+@@ -72,9 +72,16 @@
+     from Xlib.ext import xtest
+ 
+     d = screen.d
++    route = getattr(screen, "pointer_root_on_motion", False)
+ 
+     def event(kind, detail=0, **kw):
+         def emit():
++            nonlocal route
++            # A guest may have taken explicit keyboard focus. Restore only
++            # the device policy, inside the same permit as the first motion.
++            if route and kind == X.MotionNotify:
++                d.set_input_focus(X.PointerRoot, X.RevertToPointerRoot, X.CurrentTime)
++                route = False
+             xtest.fake_input(d, kind, detail, **kw)
+             d.flush()
+ 

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es-AR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-@SCRIPT@'; base-uri 'none'; form-action 'none'">
+<title>Jarvis · Un cero de más</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#6be8c3;--dim:#b3c3d5;--edge:#314259}
+body{margin:0;color:#f5f7fe;background:#0b121c;font:16px/1.48 system-ui,sans-serif}
+main{margin:auto;width:min(1160px,94%);padding:2rem 0}
+small,code{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.05em;color:var(--mint)}
+h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05;letter-spacing:-.045em;margin:.65rem 0}
+p{color:var(--dim);margin:.6rem 0 1rem}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:1.25rem 0}
+button{cursor:pointer;background:#142338;color:inherit;font:600 .94rem system-ui;padding:.7rem .9rem;border:1px solid var(--edge);border-radius:.6rem}
+button[aria-pressed=true]{background:var(--mint);color:#08241e;border-color:var(--mint)}
+button:focus-visible{outline:3px solid white;outline-offset:2px}
+section{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(300px,1fr);gap:1rem;align-items:start}
+article,aside{background:#131f2d;padding:1rem;border:1px solid var(--edge);border-radius:1rem;min-width:0}
+#desk{display:block;width:100%;aspect-ratio:4/3;border-radius:.5rem}
+#zoom{position:relative;overflow:hidden;height:84px;background:white;border-radius:.5rem;margin:.55rem 0}
+#detail{position:absolute;width:3200px;height:2400px;top:-1782px;left:-40px;image-rendering:pixelated}
+dl{margin:0}dt{color:var(--dim);font-size:.94rem}dd{margin:0 0 .8rem;font-weight:650;font-size:1.38rem}
+#detailText{color:#e0eaf6}#key{overflow-wrap:anywhere;color:var(--dim);font:12px/1.5 monospace;margin-top:.65rem}
+footer{margin-top:1.1rem;border-top:1px solid var(--edge);padding-top:1rem;color:var(--dim);font-size:.92rem}
+@media(max-width:775px){section{grid-template-columns:1fr}main{padding:1rem 0}article,aside{padding:.75rem}button{font-size:.8rem;padding:.55rem}nav{gap:5px}aside{order:-1}}
+</style>
+<main><small>JARVIS / CONTROL VISUAL · INKLING 2 MINI</small>
+<h1>Un cero de más</h1>
+<p>El modelo escribió 49. En B, el banco de pruebas agregó un 0 sin avisarle. Alterná A y B para ver qué cambió en su próxima decisión.</p>
+<nav><button>A · Monte 49</button><button>B · Monte 490</button><button>C · Lago 940</button></nav>
+<section>
+<article><img id="desk" alt="Cuadro original del escritorio recibido por Inkling"><div id="key"></div></article>
+<aside aria-live="polite"><small>NOTA · AMPLIACIÓN 4×</small><div id="zoom"><img id="detail" alt="Ampliación del número en la nota"></div>
+<dl><dt>Primera respuesta a esta imagen</dt><dd id="reply"></dd><dt>Contenido final del archivo</dt><dd id="saved"></dd></dl>
+<p id="detailText"></p><small id="tag"></small></aside>
+</section>
+<footer><b>La prueba cruzada de Monte.</b> Se repitieron 13 consultas por recorrido, en orden A/B y B/A, sin teclado. Las primeras 12 imágenes y respuestas fueron idénticas. En la última imagen difieren 159 de 480.000 píxeles. La respuesta cambió en ambos órdenes. Los archivos corresponden al ensayo con escritorio, no a la reproducción. Lago es otro ensayo, no una tercera condición del cruce.</footer>
+</main>
+<script id="scenes" type="application/json">@DATA@</script>
+<script>
+const el=id=>document.getElementById(id),scenes=JSON.parse(el("scenes").textContent);
+const notes=["En la nota se veía el número correcto. Inkling dijo DONE antes de guardar. La revisión posterior le dio la oportunidad de hacerlo.","La calculadora muestra 49, pero la nota dice 490. Inkling seleccionó el texto varias veces sin reemplazarlo y guardó el dato equivocado.","La calculadora muestra 94. Tras ver 940 en la nota, Inkling seleccionó el texto y volvió a escribir 94. Después de un primer DONE, volvió a mirar y guardó."];
+const buttons=Array.from(document.querySelectorAll("button"));
+function show(i){
+ const item=scenes[i];
+ buttons.forEach((b,n)=>b.setAttribute("aria-pressed",String(n===i)));
+ el("detail").style.left=i===2?"-1560px":"-40px";
+ el("desk").src=el("detail").src="data:image/jpeg;base64,"+item.frame;
+ el("reply").textContent=item.reply;
+ el("saved").textContent=item.saved;
+ el("saved").style.color=i===1?"#ffac91":"var(--mint)";
+ el("detailText").textContent=notes[i];
+ el("key").textContent="JPEG · SHA-256 · "+item.hash;
+ el("tag").textContent=["CONTROL · CORRECTO","INTERFERENCIA · NO CORREGIDA","INTERFERENCIA · CORREGIDA"][i];
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(1);
+</script></html>

@@ -1,0 +1,11 @@
+--- a/desktop_reflect.py
++++ b/desktop_reflect.py
+@@ -61,7 +61,7 @@
+         if past[-n:] == past[-2 * n : -n]:
+             return (
+                 f"\nThe last {n} input(s) repeat the previous {n}. "
+-                "Check if the screen actually progressed. Change strategy if stuck."
++                "Inspect the actual screen, not just the input history. Is the visible content exact, character by character? Highlighting is selection, NOT a change. If the selection is wrong, replace it directly with the complete correct value rather than selecting again. If correct, leave it alone. Do not save incorrect content. Choose a different action to progress."
+             )
+     return ""
+ 

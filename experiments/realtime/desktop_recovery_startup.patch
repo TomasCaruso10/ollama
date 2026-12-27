@@ -1,0 +1,11 @@
+--- a/desktop_lab.py
++++ b/desktop_lab.py
+@@ -182,7 +182,7 @@
+                     and g.height > 100
+                 ):
+                     windows.append(w)
+-            except error.BadWindow:  # disappearing splash window
++            except (error.BadWindow, error.BadDrawable):  # window closed after query
+                 pass
+         if len(windows) < 1 + int(companion) + int(dual):
+             return False

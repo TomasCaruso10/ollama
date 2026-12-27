@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-@SCRIPT@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Jarvis · La segunda vez</title>
+<style>@CSS@
+.jump,.pager,.axis{display:flex;gap:.5rem;flex-wrap:wrap}
+.jump{margin:1rem 0}.jump button{padding:.55rem .76rem}
+.axis{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));width:100%;margin:.55rem 0 1rem;gap:.24rem}.axis button{min-height:40px;min-width:0;padding:.4rem 0;border-radius:.45rem}
+.pager{justify-content:space-between;margin:.45rem 0 .7rem}
+#action{margin:.8rem 0 .34rem;overflow-wrap:anywhere;color:var(--mint);font:600 1.07rem ui-monospace,monospace}
+#head{min-height:2.1em;margin-bottom:.35rem}#why{min-height:4.65em}
+#time{font-variant-numeric:tabular-nums}#hash{letter-spacing:0}
+aside .box{margin-top:0}.note{font-size:.95rem;max-width:78ch}
+@media(max-width:640px){.jump{display:grid;grid-template-columns:1fr 1fr}.jump button{min-height:42px;padding:.52rem .3rem;font-size:.9rem}#head,#why{min-height:0}figcaption.tag{padding:.58rem .75rem;gap:.2rem;font-size:.72rem}}
+</style>
+</head>
+<body>
+<main>
+<header><b class="logo">JARVIS / REALTIME</b><small>CASO REAL DE LABORATORIO · PERFIL L</small></header>
+<h1>El nombre correcto, <span style="color:var(--mint)">en el lugar equivocado</span></h1>
+<p class="lead">Escribió <strong>sur66.txt</strong> en el buscador. Sin que nadie le avisara, volvió a la carpeta y lo escribió en el campo correcto. Esta vez el error fue suyo.</p>
+<nav class="jump" aria-label="Saltar a un momento"><button data-step="1">La búsqueda</button><button data-step="3">El cambio</button><button data-step="5">La segunda vez</button><button data-step="9">Resultado</button></nav>
+<article>
+<figure>
+<div id="viewport" class="viewport"><img id="screen" width="800" height="600" alt="Vista del escritorio"></div>
+<figcaption class="tag"><span id="time"></span><small id="hash"></small><button id="zoom" aria-controls="viewport" aria-pressed="false">Ampliar</button></figcaption>
+</figure>
+<aside>
+<nav id="steps" class="axis" aria-label="Diez capturas"></nav>
+<div class="box" aria-live="polite">
+<small id="phase"></small><h2 id="head"></h2>
+<p id="why"></p><div id="action"></div><small id="clock"></small>
+</div>
+<div class="pager"><button id="before">← Anterior</button><button id="next">Siguiente →</button></div>
+<p class="note">Tiempo entre las últimas teclas del primer intento y de la confirmación: <strong id="elapsed"></strong>. Estas son capturas seleccionadas, no video a velocidad real.</p>
+</aside>
+</article>
+<details><summary>La única instrucción que recibió</summary><p id="goal"></p></details>
+<details><summary>Cómo se verificó</summary>
+<p>Se muestran los nueve gestos enviados desde el primer intento de escribir el nombre. Cada uno aparece junto al JPEG que recibió el modelo <strong>antes</strong> de decidir. El último cuadro es posterior al Enter; no motivó otra respuesta. Las horas son relativas a la primera solicitud. Dos consultas sobre imágenes transitorias fueron retiradas sin gesto: 24 y 26.</p>
+<p>La sesión completa dura 355,23 s. Antes de este fragmento hubo clics repetidos y dos respuestas agotaron la generación. El cambio se confirmó al llegar al límite de 22 decisiones y el modelo no declaró DONE. En disco, sur66.txt conservó los cinco bytes de ficha.txt. La nota y guia.txt quedaron intactas, sin objetos extra. No hubo una tecla inyectada ni otra orden humana.</p>
+<p>Este caso se identificó después de la prueba de desarrollo. No prueba que siempre pueda recuperarse ni permite deducir qué pensó. La sesión completa está en la colección Foco del paquete.</p>
+</details>
+<footer><span>Inkling 2 Mini · Escritorio aislado de Ubuntu</span><span>Imágenes originales · Control con ← y →</span></footer>
+</main>
+<script type="application/json" id="sample">@DATA@</script>
+<script>
+"use strict";
+const get=id=>document.getElementById(id),data=JSON.parse(get("sample").textContent);
+const slides=[
+ ["Escribe sin abrir el diálogo","La nota de la izquierda dice sur66.txt. A la derecha está ficha.txt. El puntero está sobre el archivo, pero no hay campo de edición."],
+ ["Termina en el buscador","Arriba se lee sur66.txt y Archivos no encuentra coincidencias. Inkling hace clic en la cruz que cierra la búsqueda."],
+ ["Vuelve a la carpeta","Reaparecen ficha.txt y guia.txt. Esta vez elige el primer archivo."],
+ ["Abre el cambio de nombre","Con ficha.txt seleccionado, Inkling envía F2. No vuelve a escribir directamente en la carpeta."],
+ ["Incluye la extensión","El diálogo ya está abierto. Solo está marcado «ficha». Selecciona el nombre completo, incluido el punto y la extensión."],
+ ["Escribe en el campo correcto","La misma entrada que abrió el buscador ahora reemplaza el nombre del archivo."],
+ ["Todavía no confirmó","El campo ya dice sur66.txt. El clic cae por encima del botón naranja."],
+ ["El diálogo sigue abierto","El segundo clic cae dentro del campo. El cambio sigue sin confirmarse."],
+ ["Usa el último gesto","Todavía se ve el nombre anterior detrás del diálogo. Inkling pulsa Enter y agota las 22 decisiones disponibles."],
+ ["Resultado comprobado","Se ven guia.txt y sur66.txt. En disco se conservaron el contenido original de ambos archivos y la nota. No hubo DONE."]
+];
+let active=0;
+const clock=t=>t.toFixed(2).replace(".",",")+" s";
+get("elapsed").textContent=clock(data.elapsed);get("goal").textContent=data.goal;
+const steps=data.frames.map((f,i)=>{const b=document.createElement("button");b.textContent=i+1;b.setAttribute("aria-label",slides[i][0]);b.onclick=()=>show(i);get("steps").append(b);return b});
+const jumps=Array.from(document.querySelectorAll(".jump button"));
+jumps.forEach(b=>b.onclick=()=>show(Number(b.dataset.step)));
+function show(i){
+ if(i<0||i>=steps.length)return;
+ active=i;const f=data.frames[i];
+ steps.forEach((b,n)=>b.setAttribute("aria-pressed",String(n===i)));
+ jumps.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.step)===i)));
+ get("screen").src="data:image/jpeg;base64,"+f.jpeg;get("screen").alt=slides[i].join(". ");
+ get("time").textContent="Vista · "+clock(f.t);get("hash").textContent=f.sha.slice(0,10);get("hash").title=f.sha;
+ get("phase").textContent=(i+1)+" / 10   ·   "+(f.id?"CONSULTA "+f.id:"DESPUÉS DE ENTER");
+ get("head").textContent=slides[i][0];get("why").textContent=slides[i][1];get("action").textContent=f.op;
+ get("clock").textContent=f.act===null?"OBJETIVO COMPLETO · SIN CIERRE DECLARADO":"FIN DEL GESTO · "+clock(f.act);
+ get("before").disabled=i===0;get("next").disabled=i===9;
+}
+get("before").onclick=()=>show(active-1);get("next").onclick=()=>show(active+1);
+get("zoom").onclick=()=>{const full=get("viewport").classList.toggle("full");get("zoom").setAttribute("aria-pressed",String(full));get("zoom").textContent=full?"Ajustar":"Ampliar"};
+document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();show(active+(e.key==="ArrowRight"?1:-1))}});
+show(1);
+</script>
+</body>
+</html>

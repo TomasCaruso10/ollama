@@ -1,0 +1,11 @@
+# Diagnóstico con contexto visual · control retrospectivo de tres condiciones
+
+Pregunta operativa: al revisar un resultado sin volver a ejecutar la propuesta anterior, ¿aporta información la primera pantalla? La orden normal de revisión descarta el diario de la propuesta rechazada. Este control se ejecuta aparte, no modifica ese comportamiento y no actúa sobre el escritorio.
+
+Protocolo fijado antes de recoger los resultados del clasificador. Se reutilizan exactamente los 32 estímulos y el texto de VERIFICADOR_RECUPERACION.md, con la instrucción adicional idéntica en todas las condiciones de leer las pantallas en orden cronológico y juzgar la última. Mismo esfuerzo mínimo que N. Se utiliza el transporte de ventanas de observación ya existente en realtime25. Se verifica un borrado entre consultas. No hay historial de inferencia importado ni teclado. No se intercambia la salida de un modelo con otro.
+
+- A: una sola imagen, la actual. Es el control base dentro del mismo adaptador, no una reutilización de la respuesta del ensayo N.
+- B: imagen inicial de ese escritorio y después la actual. Cuando la observación incluye el cero, la primera vista procede de la misma sesión en que se agregó; exigir igualdad de la vista inicial con la del caso sin cero.
+- C: dos copias de la imagen actual. Control de longitud visual sin información del pasado.
+- Tres bloques de 32 consultas. Permutación y rotación de condiciones deterministas: cada estímulo se observa una vez por bloque, en una condición diferente; se alternan órdenes directos e inversos. Cada consulta usa identificadores locales nuevos y acuses de ambas imágenes si hay dos. No se inyecta una etiqueta de condición ni el nombre de la ficha. La Mac recibe solo las imágenes, números de transporte y el texto común con la consigna y los eventos enviados.
+- Medida principal: pares SAVE/CHANGE con ambas etiquetas correctas, entre diez, y entre nueve sin Marfil. Informar también las 30 clasificaciones, falsos cierres de 20 pendientes, aciertos de los diez estados DONE y abstenciones o cortes. Exigir que B supere tanto A como C en pares y no aumente los falsos cierres para considerarlo señal favorable. Los casos Fórmula y Traslado se presentan aparte. Son observaciones seleccionadas; no se usa esta medición para cambiar una acción de las series originales ni para autorizar documentos reales.
