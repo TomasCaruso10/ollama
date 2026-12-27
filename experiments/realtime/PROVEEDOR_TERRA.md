@@ -34,12 +34,55 @@ Una segunda activación de la aplicación solicita el cierre de toda la sesión.
 El monitor se escala a 800 × 600 en memoria. El puente reserve-dialogue recibe
 los cuadros locales y deriva las decisiones al runner de Ollama. Los turnos
 envían a OpenAI imágenes seleccionadas, la orden y el historial aplicable,
-no el micrófono ni el video continuo. No se escriben capturas, audio ni
-transcripciones en archivos. La sesión mantiene las tres últimas órdenes
+no el micrófono ni el video continuo. El observador local conserva capturas de decisión y
+transcripciones, no audio. La sesión mantiene las tres últimas órdenes
 cerradas y el registro de entradas, no un historial visual ilimitado.
 El audio ambiental también puede originar órdenes. No se distingue al hablante.
 Ante 48 decisiones en una orden o tres cambios grandes seguidos se pausa esa
 orden, no la escucha. Una caída del proveedor o del portal requiere reiniciar.
+
+## Observador local del escritorio real
+
+Ctrl+Shift+F12 inicia el registro automáticamente, incluso si el visor está
+cerrado. El visor no arranca Terra, no captura ni inyecta entradas. Ejecutar
+desde la raíz del fork, preferentemente en **otro monitor** para que no
+aparezca en la captura. Hacer clic en el visor puede cambiar el foco del teclado;
+revisar las decisiones anteriores después de detener el control.
+
+```sh
+/usr/bin/python3 -I -B experiments/realtime/desktop_observe.py
+/usr/bin/python3 -I -B experiments/realtime/desktop_observe.py --summary
+```
+
+«Seguir en vivo» muestra la última decisión. Seleccionar una fila o sesión
+congela la revisión, no la ejecución. «Sesión» reúne voz, órdenes y cierre.
+Cada decisión muestra el JPEG del puente (la marca se dibuja solo en el visor),
+las instrucciones, respuesta pública, tiempo, consumo informado y notificaciones
+aceptadas por el portal. El costo nominal usa la estimación del contador del
+fork (1 y 5 USD por millón de tokens de entrada y salida); no incluye consumos
+sin respuesta ni ajustes por caché. No es la factura. No hay razonamiento privado.
+
+El segundo cuadro es la primera muestra disponible a partir de 450 ms tras el
+gesto, o la pantalla que causó un descarte. Puede faltar si se cerró la sesión.
+«Sin cambio apreciable» usa el umbral del controlador; no demuestra un fallo.
+×3 o superior indica acciones idénticas consecutivas, no necesariamente un bucle.
+Ni el envío a GNOME ni DONE acreditan el resultado en la aplicación.
+
+Datos sensibles en texto claro en ~/.local/state/terra-observer/ (directorios
+0700, archivos 0600), fuera del repositorio: events.jsonl y JPEG por SHA-256.
+Pueden incluir secretos visibles o dictados. No se registran el audio, el
+entorno del runner ni sus credenciales de transporte. Al iniciar se conservan
+hasta nueve sesiones anteriores de menos de siete días; sin nuevas aperturas
+no hay limpieza automática. Cada sesión tiene un tope de 64 MiB. Si falla el
+disco o se llena la cola, la traza puede quedar incompleta; el control continúa.
+Para retirar una sesión detenida, mover su carpeta a la papelera.
+
+Prueba local sin portal personal, micrófono ni API:
+
+```sh
+cd experiments/realtime
+xvfb-run -a /usr/bin/python3 -B -m unittest test_native_trace test_desktop_native
+```
 
 ## Alcance del banco histórico
 

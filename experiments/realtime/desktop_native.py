@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE))
 from desktop_actions import Action, parse
 from desktop_dialogue import Dialogue
 from desktop_input import Permit, TextInput
+from desktop_observer import ObservedPort, Recorder, noop, receipt
 from desktop_reserve import ReserveBridge
 from desktop_session import VisualSession
 from desktop_voice import Voice
@@ -94,6 +95,8 @@ def runner(reference):
 
 
 class NativeSession(VisualSession):
+    trace = staticmethod(noop)
+
     def send(self, op, **data):
         if op in ("next", "stage", "commit"):
             turn = data["payload"]
@@ -106,6 +109,14 @@ class NativeSession(VisualSession):
                 "Ctrl+Shift+F12 is reserved for the human. "
                 "If the target cannot be identified, respond STOP instead of guessing."
             }
+            self.trace(
+                "prompt",
+                data["id"],
+                system=data["payload"]["system"],
+                text=turn["text"],
+                effort=turn["effort"],
+                frame=data.get("frame"),
+            )
         super().send(op, **data)
 
 
@@ -175,7 +186,11 @@ def changed(a, b):
 
 
 class Desktop:
-    def __init__(self, port, wire, status):
+    def __init__(self, port, wire, status, trace=noop):
+        self.trace = trace
+        self.after = None
+        self.repeats = 0
+        self.previous = None
         self.port, self.wire, self.status = port, wire, status
         self.channel = TextInput()
         self.codec = FrameCodec()
@@ -196,13 +211,18 @@ class Desktop:
     def updates(self, now):
         for rev in self.channel.changes():
             if self.active:
+                self.trace("cancel", self.ticket, cause="revision")
                 self.wire.submit("cancel", id=self.ticket)
                 self.active = None
+            if rev.kind == "commit":
+                self.trace("order", seq=rev.seq, text=rev.text)
+            self.previous = None
             self.order = rev if rev.kind == "commit" else None
             self.next_at = now + 1.15
             self.lapses = self.decisions = 0
 
     def pause(self, msg):
+        self.trace("pause", self.ticket, reason=msg)
         self.order = None
         self.status(msg)
 
@@ -212,6 +232,17 @@ class Desktop:
         image.save(buf, format="JPEG", quality=90)
         data = buf.getvalue()
         self.idx += 1
+        if self.after and time.monotonic() >= self.after[2]:
+            ticket, before, _, at = self.after
+            self.after = None
+            self.trace(
+                "after",
+                ticket,
+                jpeg=data,
+                frame=self.idx,
+                changed=changed(before, image),
+                delay_ms=round((time.monotonic() - at) * 1000),
+            )
         digest = hashlib.sha256(data).hexdigest()
         self.wire.submit("frame", idx=self.idx, sha=digest, **self.codec.pack(data))
         while True:
@@ -219,8 +250,21 @@ class Desktop:
                 msg = self.wire.receive()
             except queue.Empty:
                 break
-            if msg["event"] == "result" and self.active and msg["id"] == self.ticket:
-                self.accept(msg, image)
+            if msg["event"] == "result":
+                active = bool(self.active and msg["id"] == self.ticket)
+                self.trace(
+                    "result",
+                    msg["id"],
+                    text=msg.get("text"),
+                    reason=msg["reason"],
+                    elapsed=msg.get("elapsed"),
+                    late=not active,
+                    **receipt(msg),
+                )
+                if active:
+                    self.accept(msg, image, data)
+            elif msg["event"] in ("first", "cancel_ack"):
+                self.trace(msg["event"], msg["id"], elapsed=msg.get("elapsed"))
         if not self.order or self.active or time.monotonic() < self.next_at:
             return
         if not self.live() or not self.channel.current(self.order.seq):
@@ -231,6 +275,16 @@ class Desktop:
         self.decisions += 1
         self.ticket += 1
         self.active = (self.idx, digest, image)
+        self.trace(
+            "ask",
+            self.ticket,
+            jpeg=data,
+            seq=self.order.seq,
+            goal=self.order.text,
+            frame=self.idx,
+            monitor=self.port.size,
+            size=SIZE,
+        )
         self.wire.submit(
             "ask",
             idx=self.idx,
@@ -243,11 +297,12 @@ class Desktop:
             turns=self.history.earlier(self.order.seq),
         )
 
-    def accept(self, msg, image):
+    def accept(self, msg, image, data=None):
         idx, digest, original = self.active
         self.active = None
         permit = Permit(self.channel, self.order.seq, self.live)
         if not permit():
+            self.trace("discard", self.ticket, cause="revoked")
             return
         if msg["idx"] != idx or msg["sha"] != digest or msg["reason"] != "stop":
             self.pause("Respuesta incompleta. Sigo escuchando.")
@@ -259,6 +314,7 @@ class Desktop:
             self.pause("Terra no encontró cómo seguir. Sigo escuchando.")
             return
         if changed(original, image):
+            self.trace("discard", self.ticket, cause="screen", jpeg=data)
             self.lapses += 1
             self.next_at = time.monotonic() + 0.35
             if self.lapses >= 3:
@@ -266,6 +322,7 @@ class Desktop:
             return
         self.lapses = 0
         if act.op == "DONE":
+            self.trace("done", self.ticket)
             self.past.append("DONE")
             self.history.close(
                 self.order.seq, self.order.text, self.ticket, len(self.past)
@@ -273,20 +330,43 @@ class Desktop:
             self.order = None
             self.status("Escuchando…")
             return
+        observed = ObservedPort(self.port)
+        start = time.monotonic()
+        self.trace("begin", self.ticket, action=raw)
+        outcome = "error"
         try:
-            perform(self.port, act, permit)
+            perform(observed, act, permit)
+            outcome = "sent" if act.op != "WAIT" else "wait"
         except InterruptedError:
+            outcome = "interrupted"
             if permit.count:
                 part = {"after": len(self.past), "op": act.op, "events": permit.count}
                 if act.op == "TYPE":
                     part["sent"] = act.args[0][: permit.characters]
                 self.partial.append(part)
             return
+        finally:
+            end = time.monotonic()
+            if observed.events or outcome == "wait":
+                self.after = (self.ticket, image, end + 0.45, end)
+            self.repeats = self.repeats + 1 if self.previous == raw else 1
+            self.previous = raw if outcome in ("sent", "wait") else None
+            self.trace(
+                outcome,
+                self.ticket,
+                action=raw,
+                events=observed.events,
+                repeats=self.repeats,
+                duration_ms=round((end - start) * 1000),
+                **permit.measurements(start),
+            )
         self.past.append(raw)
         self.next_at = time.monotonic() + 0.55
 
     def voice_event(self, voice, event):
         kind, n, text = event
+        if kind in ("ready", "speech", "final", "error"):
+            self.trace(kind, utterance=n, **({"text": text} if kind == "final" else {}))
         if kind == "error":
             raise AudioFailure(text)
         if kind == "ready":
@@ -326,17 +406,24 @@ class AudioFailure(Exception):
     pass
 
 
-def control(port, source, connection, status):
+def control(port, source, connection, status, trace=noop):
     wire = LocalWire()
     link = NativeSession(connection, endpoint="converse", provider="terra")
     bridge = threading.Thread(target=wire.serve, args=(link,), daemon=True)
-    desktop = Desktop(port, wire, status)
+    link.trace = trace
+    desktop = Desktop(port, wire, status, trace)
     voice = Voice(source, desktop.interrupt)
     bridge.start()
     voice.worker.start()
     try:
         desktop.run(voice)
     finally:
+        if desktop.active:
+            trace("cancel", desktop.ticket, cause="close")
+        if desktop.after:
+            trace("missing_after", desktop.after[0])
+        if wire.failed.is_set():
+            trace("bridge_failure")
         voice.close()
         desktop.channel.stop()
         wire.finish(desktop.idx)
@@ -402,6 +489,8 @@ class App(Gtk.Application):
             GLib.timeout_add_seconds(3, self.quit)
 
     def session(self):
+        trace = Recorder()
+        trace("start")
         error = "No pude conectar con GNOME"
         try:
             with contextlib.closing(Portal(self.stop)) as port:
@@ -415,7 +504,8 @@ class App(Gtk.Application):
                     if self.stop.is_set():
                         return
                     error = "Se cortó la sesión. Revisá la conexión y el presupuesto de Terra."
-                    control(port, self.source, connection, self.status)
+                    trace("connected", monitor=port.size, size=SIZE)
+                    control(port, self.source, connection, self.status, trace)
                     error = None
         except InterruptedError:
             error = None
@@ -426,6 +516,12 @@ class App(Gtk.Application):
         except Exception:  # noqa: BLE001, S110 - don't leak sensitive inputs
             pass
         finally:
+            trace(
+                "closed",
+                stopped=self.stop.is_set(),
+                error=error if not self.stop.is_set() else None,
+            )
+            trace.close()
             GLib.idle_add(self.finish, error)
 
 
