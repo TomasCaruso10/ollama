@@ -2,6 +2,7 @@ package mlxrunner
 
 import (
 	"context"
+	"time"
 
 	"github.com/ollama/ollama/logutil"
 	"github.com/ollama/ollama/mlx"
@@ -148,7 +149,13 @@ func (p *evaluationState) step(ctx context.Context) (bool, error) {
 				state = append(state, c.State()...)
 			}
 		}
-		mlx.Eval(state...)
+		if p.media != nil && p.media.profile {
+			start := time.Now()
+			mlx.Eval(state...)
+			p.media.stateEval += time.Since(start)
+		} else {
+			mlx.Eval(state...)
+		}
 		p.position += n
 		p.media.free(p.position)
 	}

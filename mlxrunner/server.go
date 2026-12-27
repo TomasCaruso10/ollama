@@ -96,6 +96,13 @@ func Execute(args []string) error {
 	)
 
 	mux := http.NewServeMux()
+	if runner.visual != nil {
+		mux.HandleFunc("POST /v1/vision/prefetch", runner.visualHandler())
+		decision := runner.visualNext()
+		mux.HandleFunc("POST /v1/vision/next", decision)
+		mux.HandleFunc("POST /v1/vision/session", visualSession(decision))
+		mux.HandleFunc("POST /v1/vision/converse", visualSession(visualComplete(mux)))
+	}
 	mux.HandleFunc("POST /v1/score", runner.scoreHandler)
 	mux.HandleFunc("GET /v1/status", func(w http.ResponseWriter, r *http.Request) {
 		resp := statusResponse{
@@ -167,6 +174,10 @@ func Execute(args []string) error {
 			TopLogprobs:      request.TopLogprobs,
 		}
 
+		var started time.Time
+		if runner.visual != nil || runner.profileVision {
+			started = time.Now()
+		}
 		if err := runner.Prepare(&request); err != nil {
 			var statusErr api.StatusError
 			if errors.As(err, &statusErr) {
@@ -177,8 +188,23 @@ func Execute(args []string) error {
 			return
 		}
 
+		if part, ok := r.Context().Value(visualPartitionKey{}).(visualPartition); ok && len(request.MediaItems) == 1 {
+			request.MediaItems[0].partition = part
+		}
+		if ends, ok := r.Context().Value(historyEndsKey{}).(historyEnds); ok && len(request.MediaItems) > 1 && len(request.MediaItems) <= len(ends)+1 {
+			for i := 0; i < len(request.MediaItems)-1; i++ {
+				request.MediaItems[i].turnEnd = ends[i]
+			}
+		}
+		if groups, ok := r.Context().Value(visualGroupsKey{}).(visualGroups); ok {
+			groups.attach(request.MediaItems)
+		}
 		var cancel context.CancelFunc
 		request.Ctx, cancel = context.WithCancel(r.Context())
+		if !started.IsZero() {
+			request.queuedAt = time.Now()
+			request.prepareTime = request.queuedAt.Sub(started)
+		}
 		defer cancel()
 
 		select {

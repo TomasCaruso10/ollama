@@ -294,7 +294,8 @@ func (c *grammarCompilation) close() {
 // grammar is a request's compiled grammar, the runner's seam to the engine.
 // Methods are safe on a nil grammar, which never constrains.
 type grammar struct {
-	m *xgrammar.Matcher
+	m         *xgrammar.Matcher
+	allowance *visualAllowance
 }
 
 // constraining reports whether sampling is currently constrained, read from
@@ -339,6 +340,8 @@ func (e *grammarEngine) accept(grammars []*grammar, committed []int32) []error {
 				errs = make([]error, len(grammars))
 			}
 			errs[i] = fmt.Errorf("grammar: accept sampled token %d: %w", committed[i], err)
+		} else if g.allowance != nil {
+			g.allowance.commit(committed[i])
 		}
 	}
 	return errs
@@ -395,6 +398,10 @@ func (e *grammarEngine) mask(grammars []*grammar, logits *mlx.Array, drafts [][]
 // fill fills one row's per-position masks, advancing the matcher through
 // the drafts and rolling the whole advance back before returning.
 func (e *grammarEngine) fill(g *grammar, packed []int32, ids []int32) (bool, error) {
+	var tentative visualAllowance
+	if g.allowance != nil {
+		tentative = *g.allowance
+	}
 	constrains := false
 	advanced := 0
 	var walkErr error
@@ -418,14 +425,21 @@ func (e *grammarEngine) fill(g *grammar, packed []int32, ids []int32) (bool, err
 			}
 			break
 		}
-		constrains = constrains || constrained
+		boundary := g.allowance != nil && tentative.restrict(row)
+		constrains = constrains || constrained || boundary
 		if i == len(ids) {
+			break
+		}
+		if boundary && ids[i] != tentative.close {
 			break
 		}
 		if g.m.Accept(ids[i]) != nil {
 			// A rejected draft ends the walk; a fault resurfaces at the
 			// committed run's accept.
 			break
+		}
+		if g.allowance != nil {
+			tentative.commit(ids[i])
 		}
 		advanced++
 	}

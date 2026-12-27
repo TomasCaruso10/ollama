@@ -31,6 +31,7 @@ type prefillPlan []int
 func planPrefill(length int, items []mediaItem) prefillPlan {
 	end := length - 1 // leave the decode seed
 	offsets := prefillSnapshotOffsets(length)
+	offsets = addVisualBoundaries(offsets, items, length)
 	for i, offset := range offsets {
 		offsets[i] = prefillSnapshotOffset(items, offset, 0)
 	}
@@ -83,6 +84,9 @@ func prefillSnapshotOffsets(length int) []int {
 // last full batch in addition to the usual periodic and terminal captures.
 func (s *cacheSession) scheduleGenerationSnapshots() {
 	offsets := prefillSnapshotOffsets(len(s.inputs))
+	if len(s.prefill) > 0 {
+		offsets = addVisualBoundaries(offsets, s.items, len(s.inputs))
+	}
 	for i := len(s.prefill) - 1; i >= 0; i-- {
 		start := 0
 		if i > 0 {
@@ -239,7 +243,13 @@ func (p *prefillCursor) step(ctx context.Context) (bool, error) {
 				state = append(state, c.State()...)
 			}
 		}
-		mlx.Eval(state...)
+		if p.media != nil && p.media.profile {
+			start := time.Now()
+			mlx.Eval(state...)
+			p.media.stateEval += time.Since(start)
+		} else {
+			mlx.Eval(state...)
+		}
 		// Report to the drafter only after the chunk's eval: a draft
 		// flush evaluates.
 		p.spec.committed(chunkIDs, auxHidden, p.position, chunkMedia)

@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/ollama/ollama/llm"
 	"github.com/ollama/ollama/mlx"
@@ -22,6 +23,10 @@ var imgTagPattern = regexp.MustCompile(`\[img-(\d+)\]`)
 // absolute position and length of its placeholder expansion, its trie-key
 // fold value, and the prepared item.
 type mediaItem struct {
+	digest    [32]byte
+	partition visualPartition
+	turnEnd   int
+
 	pos    int
 	length int
 	fold   uint32
@@ -47,8 +52,12 @@ func foldValue(data []byte, dims []int) uint32 {
 // use, released when the expansion is fully evaluated. A nil
 // *requestMedia is a text-only request; every method is nil-safe.
 type requestMedia struct {
-	model model.MediaModel
-	items []mediaItem
+	cache                  *visualCache
+	profile                bool
+	hits, encoded          int
+	graph, wait, stateEval time.Duration
+	model                  model.MediaModel
+	items                  []mediaItem
 
 	// manifest is the request-scoped batch view of items; Features is
 	// toggled in place so every batch shares the same slice.
@@ -66,6 +75,7 @@ func (r *Runner) openMedia(request request) *requestMedia {
 		return nil
 	}
 	m := &requestMedia{
+		cache: r.visual, profile: r.profileVision,
 		items:    request.MediaItems,
 		manifest: make([]batch.MediaItem, len(request.MediaItems)),
 		features: make([]*mlx.Array, len(request.MediaItems)),
@@ -132,10 +142,7 @@ func (m *requestMedia) batchMedia(pos, n int) []batch.MediaItem {
 			continue
 		}
 		if m.features[i] == nil {
-			m.features[i] = mlx.ScopedArrays(func() []*mlx.Array {
-				data := mlx.FromValues(item.item.MediaData, item.item.Dims...)
-				return []*mlx.Array{m.model.EncodeMedia(item.item, data)}
-			})[0]
+			m.features[i] = m.feature(item)
 			m.scope.Attach(m.features[i])
 			// The upload copied the pixels; free them here — release never
 			// passes the end of an expansion reaching the prompt's last token.
@@ -224,6 +231,11 @@ func (r *Runner) expandMedia(mm model.MediaModel, prompt string, media []llm.Med
 	items, err := bindItems(prepared, segments)
 	if err != nil {
 		return nil, nil, err
+	}
+	if r.visual != nil {
+		for i, it := range items {
+			items[i].digest = imageDigest(segments[it.item.Source].Data, it.item.Dims)
+		}
 	}
 	return prepared, items, nil
 }

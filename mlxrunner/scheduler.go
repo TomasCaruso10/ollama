@@ -48,16 +48,18 @@ func (slot *batchSlot) activeCache() *prefixCache {
 }
 
 type batchRequest struct {
-	request   request
-	session   *cacheSession
-	media     *requestMedia
-	spec      *speculationSession
-	prefill   *prefillCursor
-	decoder   decoder
-	grammar   *grammar
-	output    *generationOutput
-	responses []CompletionResponse
-	finished  bool
+	admittedAt time.Time
+	queueTime  time.Duration
+	request    request
+	session    *cacheSession
+	media      *requestMedia
+	spec       *speculationSession
+	prefill    *prefillCursor
+	decoder    decoder
+	grammar    *grammar
+	output     *generationOutput
+	responses  []CompletionResponse
+	finished   bool
 
 	// Captured before waiting for grammar compilation.
 	promptEval time.Duration
@@ -414,6 +416,10 @@ func (s *batchScheduler) admitGeneration(request request, best int) {
 		s.slots[best] = slot
 	}
 	req := &batchRequest{request: request}
+	if !request.queuedAt.IsZero() {
+		req.admittedAt = time.Now()
+		req.queueTime = req.admittedAt.Sub(request.queuedAt)
+	}
 	var peers []*prefixCache
 	for _, other := range s.slots {
 		if other != nil && other != slot && other.cache != nil {
@@ -443,6 +449,11 @@ func (s *batchScheduler) finish(slot *batchSlot, err error) {
 		req.spec.settle(mlx.FromValues(p.session.remaining[p.processed:p.processed+1], 1))
 	}
 	if req.output != nil {
+		if err == nil && req.request.Ctx != nil {
+			if report, ok := req.request.Ctx.Value(visualCostKey{}).(chan visualCost); ok {
+				report <- measureVisualCost(req)
+			}
+		}
 		s.r.Sampler.Remove(slot.id)
 	}
 	req.spec.close()
@@ -455,6 +466,7 @@ func (s *batchScheduler) finish(slot *batchSlot, err error) {
 	if slog.Default().Enabled(req.request.Ctx, logutil.LevelTrace) {
 		slot.cache.dumpTree()
 	}
+	req.media.report(req, err)
 	req.media.close()
 	req.request.Grammar.close()
 	req.finished = true
@@ -544,6 +556,9 @@ func (s *batchScheduler) step() bool {
 			}
 			progressed = true
 			req.grammar, err = req.request.Grammar.resolve(req.request.Ctx)
+			if allowance, ok := req.request.Ctx.Value(visualAllowanceKey{}).(int); err == nil && ok {
+				err = req.grammar.attachAllowance(s.r.Tokenizer, allowance)
+			}
 			if err != nil {
 				s.finish(slot, err)
 				break

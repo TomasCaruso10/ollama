@@ -151,6 +151,10 @@ func imagePixels(img image.Image, tile int, grid imageGrid) []float32 {
 	return pixels
 }
 
+// ReusableImageFeatures opts into per-runner reuse. The grid is derived
+// from image dimensions; placement is applied later by imageEmbeddings.
+func (*targetModel) ReusableImageFeatures() {}
+
 func (m *targetModel) EncodeMedia(item *model.PreparedItem, data *mlx.Array) *mlx.Array {
 	return m.Vision.encode(data, item.Opaque.(imageGrid))
 }

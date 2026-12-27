@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"golang.org/x/sync/errgroup"
 
@@ -31,6 +32,8 @@ import (
 // must travel with the request so that cancellation propagates across the
 // channel boundary.
 type request struct {
+	prepareTime time.Duration
+	queuedAt    time.Time
 	CompletionRequest
 	Responses chan CompletionResponse
 
@@ -103,6 +106,8 @@ type queuedRequest interface {
 }
 
 type Runner struct {
+	visual           *visualCache
+	profileVision    bool
 	parallel         int
 	parallelContext  int
 	fullContextBytes int64 // Estimated per-client storage at the projected context size.
@@ -136,6 +141,7 @@ func (r *Runner) Load(modelName string) error {
 	r.weights.Attach(weights...)
 	configureWiredMemory()
 	r.configureParallelism()
+	r.configureVision()
 	return nil
 }
 
@@ -240,6 +246,8 @@ func (r *Runner) loadModel(modelName string) (weights []*mlx.Array, err error) {
 }
 
 func (r *Runner) Close() {
+	r.visual.close()
+	r.visual = nil
 	r.cache.close()
 	r.cache = nil
 	if r.grammarEngine != nil {
