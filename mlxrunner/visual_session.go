@@ -22,14 +22,19 @@ import (
 const sessionMaxLine = (8 << 20) + 256
 
 type visualCommand struct {
-	Op      string          `json:"op"`
-	ID      uint64          `json:"id"`
-	Parent  uint64          `json:"parent,omitempty"`
-	Frame   uint64          `json:"frame,omitempty"`
-	Payload json.RawMessage `json:"payload,omitempty"`
-	pinned  visualObservation
-	changes visualChanges
-	draft   []int32
+	Op           string          `json:"op"`
+	ID           uint64          `json:"id"`
+	Parent       uint64          `json:"parent,omitempty"`
+	Frame        uint64          `json:"frame,omitempty"`
+	Payload      json.RawMessage `json:"payload,omitempty"`
+	providerKind string          // runner binding, never decoded from JSON
+	pinned       visualObservation
+	changes      visualChanges
+	draft        []int32
+}
+
+func (cmd visualCommand) acceptsKind(kind string) bool {
+	return kind != "" && kind == cmd.providerKind
 }
 
 type visualUpdate struct {
@@ -69,7 +74,12 @@ func decodeVisualCommand(line []byte) (visualCommand, bool) {
 	return cmd, false
 }
 
+// The raw step endpoint retains its original wire vocabulary.
 func visualSession(decision http.Handler) http.HandlerFunc {
+	return visualSessionFor(inklingVisualKind, decision)
+}
+
+func visualSessionFor(kind string, decision http.Handler) http.HandlerFunc {
 	gate := make(chan struct{}, 2)
 	return func(w http.ResponseWriter, r *http.Request) {
 		select {
@@ -132,12 +142,12 @@ func visualSession(decision http.Handler) http.HandlerFunc {
 			return encoder.Encode(ev) == nil && rc.Flush() == nil
 		}
 		if send(visualUpdate{Event: "ready"}) {
-			serveVisualSession(ctx, commands, send, decision)
+			serveVisualSessionFor(kind, ctx, commands, send, decision)
 		}
 	}
 }
 
-func serveVisualSession(parent context.Context, commands <-chan visualCommand, send func(visualUpdate) bool, decision http.Handler) {
+func serveVisualSessionFor(kind string, parent context.Context, commands <-chan visualCommand, send func(visualUpdate) bool, decision http.Handler) {
 	ctx, stop := context.WithCancel(parent)
 	updates := make(chan visualUpdate)
 	var running, highest uint64
@@ -245,6 +255,7 @@ func serveVisualSession(parent context.Context, commands <-chan visualCommand, s
 			if !ok {
 				return
 			} // Unexpected half-close must not commit pending work.
+			cmd.providerKind = kind
 			if windowed && (cmd.Op == "stage" || cmd.Op == "commit" || cmd.Op == "revise" || (cmd.Op == "next" && !window.bind(&cmd, &views))) {
 				send(visualUpdate{Event: "invalid", ID: cmd.ID, Frame: cmd.Frame})
 				return

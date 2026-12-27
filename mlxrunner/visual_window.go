@@ -35,7 +35,7 @@ func (b *visualWindow) bind(cmd *visualCommand, views *visualFrames) bool {
 		return false
 	}
 	var turn visualTurn
-	if json.Unmarshal(cmd.Payload, &turn) != nil || turn.Kind != "inkling2" || turn.Depth != 0 || turn.Anchor || turn.After != 0 || turn.Scope != "" || uint64(turn.Changes)+1 != cmd.Frame-b.floor {
+	if json.Unmarshal(cmd.Payload, &turn) != nil || !cmd.acceptsKind(turn.Kind) || turn.Depth != 0 || turn.Anchor || turn.After != 0 || turn.Scope != "" || uint64(turn.Changes)+1 != cmd.Frame-b.floor {
 		return false
 	}
 	if _, ok := views.get(cmd.Frame); !ok {

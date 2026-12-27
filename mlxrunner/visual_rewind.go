@@ -26,7 +26,7 @@ func (u *visualRewind) remember(j visualJournal, cmd visualCommand, ev visualUpd
 		return
 	}
 	var turn visualTurn
-	if json.Unmarshal(cmd.Payload, &turn) != nil || turn.Kind != "inkling2" || turn.Depth == 0 || turn.After == 0 {
+	if json.Unmarshal(cmd.Payload, &turn) != nil || !cmd.acceptsKind(turn.Kind) || turn.Depth == 0 || turn.After == 0 {
 		return
 	}
 	prior, ok := j.recall(turn, cmd.pinned)

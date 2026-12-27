@@ -13,13 +13,13 @@ import (
 func TestVisualChangesChain(t *testing.T) {
 	var rev visualRevision
 	const raw = `{"kind":"inkling2","changes":2}`
-	cmd := visualCommand{Op: "next", ID: 1, Frame: 1, Payload: []byte(raw)}
+	cmd := visualCommand{providerKind: inklingVisualKind, Op: "next", ID: 1, Frame: 1, Payload: []byte(raw)}
 	for i := uint64(1); i < 11; i++ {
 		cmd.pinned = visualObservation{id: i, jpeg: []byte{byte(i)}}
 		frozen := cmd.changes.frames()
 		rev.begin(cmd)
 		rev.record(visualUpdate{Event: "step", ID: i, Body: []byte(`{"token":9,"step":0}`)})
-		next := visualCommand{Op: "revise", Parent: i, ID: i + 1, Frame: i + 1}
+		next := visualCommand{providerKind: inklingVisualKind, Op: "revise", Parent: i, ID: i + 1, Frame: i + 1}
 		if !rev.inherit(&next) || len(next.draft) != 0 || string(next.Payload) != raw || !slices.Equal(frozen, cmd.changes.frames()) {
 			t.Fatal("wrong inheritance")
 		}
@@ -32,8 +32,8 @@ func TestVisualChangesChain(t *testing.T) {
 		}
 		cmd = next
 	}
-	rev.begin(visualCommand{Op: "next", ID: 22, Frame: 42, Payload: []byte(`{"kind":"inkling2"}`)})
-	next := visualCommand{Op: "revise", Parent: 22, ID: 23, Frame: 43}
+	rev.begin(visualCommand{providerKind: inklingVisualKind, Op: "next", ID: 22, Frame: 42, Payload: []byte(`{"kind":"inkling2"}`)})
+	next := visualCommand{providerKind: inklingVisualKind, Op: "revise", Parent: 22, ID: 23, Frame: 43}
 	if !rev.inherit(&next) || next.changes.n != 0 {
 		t.Fatal("images crossed a task boundary")
 	}
@@ -211,7 +211,7 @@ func TestVisualChangesDuringDecode(t *testing.T) {
 	})
 	go func() {
 		defer close(done)
-		serveVisualSession(ctx, in, func(v visualUpdate) bool { out <- v; return true }, visualComplete(engine))
+		serveVisualSession(ctx, in, func(v visualUpdate) bool { out <- v; return true }, inklingVisualProvider(engine))
 	}()
 	get := func(event string, id uint64) visualUpdate {
 		t.Helper()
@@ -230,9 +230,9 @@ func TestVisualChangesDuringDecode(t *testing.T) {
 		in <- visualCommand{Op: "observe", Frame: i, Payload: payloads[i]}
 		get("observed", 0)
 		if i == 1 {
-			in <- visualCommand{Op: "next", ID: i, Frame: i, Payload: []byte(question)}
+			in <- visualCommand{providerKind: inklingVisualKind, Op: "next", ID: i, Frame: i, Payload: []byte(question)}
 		} else {
-			in <- visualCommand{Op: "revise", ID: i, Parent: i - 1, Frame: i}
+			in <- visualCommand{providerKind: inklingVisualKind, Op: "revise", ID: i, Parent: i - 1, Frame: i}
 			get("discard", i-1)
 		}
 		get("accepted", i)

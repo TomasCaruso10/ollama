@@ -248,3 +248,8 @@ func TestVisualSessionPublicationFailure(t *testing.T) {
 		})
 	}
 }
+
+// Raw decision mocks in the original suite speak the local protocol.
+func serveVisualSession(parent context.Context, commands <-chan visualCommand, send func(visualUpdate) bool, decision http.Handler) {
+	serveVisualSessionFor(inklingVisualKind, parent, commands, send, decision)
+}

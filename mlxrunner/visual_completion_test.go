@@ -9,7 +9,17 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/ollama/ollama/model/parsers"
 )
+
+func (t visualTurn) render(v visualObservation) (CompletionRequest, parsers.Parser, error) {
+	in, err := t.input(inklingVisualKind, v)
+	if err != nil {
+		return CompletionRequest{}, nil, err
+	}
+	return in.renderInkling()
+}
 
 func TestVisualTurnRender(t *testing.T) {
 	_, _, raw := observationData(t, 31)
@@ -75,7 +85,7 @@ func TestVisualTurnRelay(t *testing.T) {
 		})
 		out := make(chan visualUpdate, 40)
 		ctx := withVisualFrame(t.Context(), v)
-		result := runVisualJob(ctx, visualComplete(engine), visualCommand{ID: 11, Payload: body}, out)
+		result := runVisualJob(ctx, inklingVisualProvider(engine), visualCommand{ID: 11, Payload: body}, out)
 		close(out)
 		for step := range out {
 			if step.Event != "step" || bytes.Contains(step.Body, []byte("private")) || bytes.Contains(step.Body, []byte("message")) || bytes.Contains(step.Body, []byte("token")) {
@@ -99,11 +109,11 @@ func TestVisualTurnRelay(t *testing.T) {
 }
 
 func TestVisualTurnScope(t *testing.T) {
-	h := visualComplete(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Fatal("entered scheduler") }))
+	h := inklingVisualProvider(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Fatal("entered scheduler") }))
 	for _, body := range []string{"{}", `{"kind":"inkling2","system":"guide","text":"a","field":"event","budget":52,"effort":"low"}`} {
 		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 		rec := httptest.NewRecorder()
-		h(rec, req)
+		h.ServeHTTP(rec, req)
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("unpinned acceptance: %d", rec.Code)
 		}
@@ -112,7 +122,7 @@ func TestVisualTurnScope(t *testing.T) {
 
 func TestVisualTurnRevisionsNeverReuseHiddenTokens(t *testing.T) {
 	var d visualRevision
-	d.begin(visualCommand{ID: 1, Frame: 1, Payload: []byte(`{"kind":"inkling2"}`)})
+	d.begin(visualCommand{providerKind: inklingVisualKind, ID: 1, Frame: 1, Payload: []byte(`{"kind":"inkling2"}`)})
 	d.record(visualUpdate{ID: 1, Event: "step", Body: []byte(`{"chunks":1,"step":0,"finish":""}`)})
 	cmd := visualCommand{ID: 2, Parent: 1, Frame: 2}
 	if !d.inherit(&cmd) || len(cmd.draft) != 0 || string(cmd.Payload) != `{"kind":"inkling2"}` {
@@ -129,7 +139,7 @@ func TestVisualTurnNeverForwardsErrors(t *testing.T) {
 	})
 	req := httptest.NewRequestWithContext(withVisualFrame(t.Context(), visualObservation{id: 1, jpeg: raw}), http.MethodPost, "/", strings.NewReader(body))
 	rec := httptest.NewRecorder()
-	visualComplete(bad)(rec, req)
+	inklingVisualProvider(bad).ServeHTTP(rec, req)
 	data, err := io.ReadAll(rec.Body)
 	if err != nil || bytes.Contains(data, []byte("private")) || rec.Code != 502 {
 		t.Fatal("raw failure exposed")

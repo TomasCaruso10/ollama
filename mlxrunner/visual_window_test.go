@@ -34,7 +34,7 @@ func windowRequest(t *testing.T, id uint64, frame uint64, n uint8) visualCommand
 	if err != nil {
 		t.Fatal(err)
 	}
-	return visualCommand{Op: "next", ID: id, Frame: frame, Payload: payload}
+	return visualCommand{providerKind: inklingVisualKind, Op: "next", ID: id, Frame: frame, Payload: payload}
 }
 
 func TestVisualWindowTransaction(t *testing.T) {

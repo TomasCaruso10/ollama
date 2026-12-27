@@ -101,7 +101,7 @@ func Execute(args []string) error {
 		decision := runner.visualNext()
 		mux.HandleFunc("POST /v1/vision/next", decision)
 		mux.HandleFunc("POST /v1/vision/session", visualSession(decision))
-		mux.HandleFunc("POST /v1/vision/converse", visualSession(visualComplete(mux)))
+		mux.HandleFunc("POST /v1/vision/converse", inklingVisualProvider(mux).session())
 	}
 	mux.HandleFunc("POST /v1/score", runner.scoreHandler)
 	mux.HandleFunc("GET /v1/status", func(w http.ResponseWriter, r *http.Request) {

@@ -27,11 +27,11 @@ type visualRecord struct {
 }
 
 type visualJournal struct {
-	scope, system, field, effort string
-	depth                        uint8
-	anchor                       bool
-	changes                      uint8
-	rows                         []visualRecord
+	kind, scope, system, field, effort string
+	depth                              uint8
+	anchor                             bool
+	changes                            uint8
+	rows                               []visualRecord
 }
 
 type visualHistoryKey struct{}
@@ -58,7 +58,7 @@ func (j visualJournal) recall(t visualTurn, v visualObservation) ([]visualRecord
 	if t.After == 0 {
 		return nil, true
 	}
-	if t.Scope != j.scope || t.System != j.system || t.Field != j.field || t.Effort != j.effort || t.Depth != j.depth || t.Anchor != j.anchor || len(j.rows) == 0 {
+	if t.Kind != j.kind || t.Scope != j.scope || t.System != j.system || t.Field != j.field || t.Effort != j.effort || t.Depth != j.depth || t.Anchor != j.anchor || len(j.rows) == 0 {
 		return nil, false
 	}
 	last := j.rows[len(j.rows)-1]
@@ -72,7 +72,7 @@ func (j *visualJournal) publish(cmd visualCommand, ev visualUpdate) {
 		return
 	}
 	var turn visualTurn
-	if json.Unmarshal(cmd.Payload, &turn) != nil || turn.Kind != "inkling2" || turn.Depth == 0 {
+	if json.Unmarshal(cmd.Payload, &turn) != nil || !cmd.acceptsKind(turn.Kind) || turn.Depth == 0 {
 		return
 	}
 	var final struct {
@@ -114,7 +114,7 @@ func (j *visualJournal) publish(cmd visualCommand, ev visualUpdate) {
 	rows := make([]visualRecord, 0, len(prior)+1)
 	rows = append(rows, prior...)
 	rows = append(rows, visualRecord{id: ev.ID, first: first, gap: gap, tokens: final.Tokens, observation: cmd.pinned, changes: cmd.changes, text: turn.Text, message: *final.Message})
-	*j = visualJournal{scope: turn.Scope, system: turn.System, field: turn.Field, effort: turn.Effort, depth: turn.Depth, anchor: turn.Anchor, changes: turn.Changes, rows: rows}
+	*j = visualJournal{kind: turn.Kind, scope: turn.Scope, system: turn.System, field: turn.Field, effort: turn.Effort, depth: turn.Depth, anchor: turn.Anchor, changes: turn.Changes, rows: rows}
 }
 
 type historyEnds [maxVisualHistory]int
