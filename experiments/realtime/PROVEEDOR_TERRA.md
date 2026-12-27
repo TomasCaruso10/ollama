@@ -6,7 +6,42 @@ En Linux o macOS, `--vision-provider terra` sirve solamente
 El proceso es para un laboratorio local de confianza, no un servicio multiusuario.
 El cliente de escritorio y las pruebas de aplicaciones requieren Ubuntu.
 
-## Alcance
+## Ctrl+Shift+F12 · escritorio real de Ubuntu
+
+GNOME ejecuta el siguiente comando con rutas absolutas y la referencia del
+gestor de secretos, no el valor de la clave:
+
+```sh
+/usr/bin/python3 -I -B /ruta/experiments/realtime/desktop_native.py /ruta/audio 'op://boveda/elemento/campo'
+```
+
+Requiere el binario del fork en build/ollama-visual, el contador compartido
+existente build/lab/practice/_terra_budget, el lector local ~/.local/bin/jarvis-op,
+AirStick Preview con f9_audio.py y f9_turn.py en el directorio de audio,
+NumPy, Pillow, PyGObject, GTK 3, PipeWire, GStreamer y el portal de GNOME.
+No instala servicios ni cambia la configuración de AirStick.
+Una segunda activación de la aplicación solicita el cierre de toda la sesión.
+
+1. Compartir un monitor con interacción remota. El teclado actúa sobre
+   **el foco real de GNOME**, que puede cambiar a otro monitor.
+2. Al aparecer «Escuchando», hablar. No hay confirmación por frase.
+   AirStick reconoce localmente; una pausa de 2,5 s cierra el turno.
+   Una nueva voz retira el permiso de entrada incluso antes de la transcripción.
+   Una frase vacía o DONE no desactivan la escucha. El texto final se muestra
+   brevemente antes de pedir una decisión.
+3. Ctrl+Shift+F12 termina la sesión. Detener no deshace lo ya ejecutado.
+
+El monitor se escala a 800 × 600 en memoria. El puente reserve-dialogue recibe
+los cuadros locales y deriva las decisiones al runner de Ollama. Los turnos
+envían a OpenAI imágenes seleccionadas, la orden y el historial aplicable,
+no el micrófono ni el video continuo. No se escriben capturas, audio ni
+transcripciones en archivos. La sesión mantiene las tres últimas órdenes
+cerradas y el registro de entradas, no un historial visual ilimitado.
+El audio ambiental también puede originar órdenes. No se distingue al hablante.
+Ante 48 decisiones en una orden o tres cambios grandes seguidos se pausa esa
+orden, no la escucha. Una caída del proveedor o del portal requiere reiniciar.
+
+## Alcance del banco histórico
 
 - Mismos `Lab`, `TextInput`, `Bridge` o `ReserveBridge`, `VisualSession`,
   observaciones, diario y arbitraje de publicación de Ollama. No se cambia el
@@ -56,7 +91,7 @@ go test -mod=readonly -race -count=2 -run '^TestVisual' ./mlxrunner
 go vet -mod=readonly ./mlxrunner
 (cd experiments/realtime && python3 -B -m unittest test_desktop_reactive test_desktop_reserve)
 (cd experiments/realtime && xvfb-run -a -s '-screen 0 1280x900x24 -nolisten tcp' \
-  env JARVIS_NESTED_DISPLAY=1 python3 -B -m unittest test_desktop_voice test_desktop_console)
+  env JARVIS_NESTED_DISPLAY=1 python3 -B -m unittest test_desktop_voice test_desktop_native test_desktop_console)
 ```
 
 El servidor WebSocket de las pruebas Go se ejecuta en loopback. Se comprueban
