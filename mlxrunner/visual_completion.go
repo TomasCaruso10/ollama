@@ -65,6 +65,15 @@ type visualGeneration struct {
 	cached                    *int
 	eval, prefill             time.Duration
 	work                      *visualCost
+	remote                    *visualRemote
+}
+
+// Public transport receipts only. No provider IDs, tokens or prompt content.
+type visualRemote struct {
+	Provider    string `json:"provider"`
+	Reused      bool   `json:"reused"`
+	Incremental bool   `json:"incremental"`
+	Images      int    `json:"images"`
 }
 
 var errInvalidVisualInput = errors.New("invalid visual input")
@@ -150,6 +159,12 @@ func (t visualTurn) final(g visualGeneration, step int, elapsed time.Duration) (
 		return nil, false
 	}
 	final := map[string]any{"step": step, "eos": false, "finish": "length", "chunks": g.chunks, "elapsed_us": elapsed.Microseconds(), "eval_count": g.generated, "cached": g.cached, "tokens": g.tokens, "eval_us": g.eval.Microseconds(), "prefill_us": g.prefill.Microseconds()}
+	if g.remote != nil {
+		final["remote"] = g.remote
+		// Network elapsed time is not a local prefill or decode measurement.
+		delete(final, "eval_us")
+		delete(final, "prefill_us")
+	}
 	if t.Measure {
 		final["work"] = *g.work
 	}

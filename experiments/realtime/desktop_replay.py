@@ -8,10 +8,9 @@ import sys
 import textwrap
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 from demo import font
 from desktop_audit import verify
+from PIL import Image, ImageDraw
 
 
 @functools.lru_cache(maxsize=16)
@@ -122,7 +121,11 @@ def playback(path):
             d.text((x, y), s, font=font(size, bold), fill=c)
 
         put(32, 23, "JARVIS   /   REALTIME ENGINE", 20, HI, True)
-        engine_label = f"{meta['backend']}   ·   M1 Max"
+        engine_label = (
+            "Terra   ·   Responses API"
+            if meta["backend"] == "Terra"
+            else f"{meta['backend']}   ·   M1 Max"
+        )
         put(
             1140 - d.textlength(engine_label, font=font(18, False)),
             24,

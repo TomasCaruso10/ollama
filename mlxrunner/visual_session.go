@@ -439,7 +439,10 @@ func (w *visualRelay) Write(p []byte) (int, error) {
 	}
 }
 
+type visualTicketKey struct{}
+
 func runVisualJob(ctx context.Context, handler http.Handler, cmd visualCommand, out chan<- visualUpdate) visualUpdate {
+	ctx = context.WithValue(ctx, visualTicketKey{}, cmd.ID)
 	w := &visualRelay{ctx: ctx, id: cmd.ID, out: out, header: make(http.Header)}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/v1/vision/next", bytes.NewReader(cmd.Payload))
 	if err == nil {

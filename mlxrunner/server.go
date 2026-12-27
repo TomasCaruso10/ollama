@@ -32,11 +32,20 @@ func Execute(args []string) error {
 	)
 
 	flagSet := flag.NewFlagSet("mlxrunner", flag.ExitOnError)
+	visionProvider := flagSet.String("vision-provider", "", "Run only the continuous visual endpoint with this provider (terra)")
+	visionLedger := flagSet.String("vision-ledger", "", "Existing shared Terra budget directory")
 	flagSet.StringVar(&modelName, "model", "", "Model name")
 	flagSet.IntVar(&port, "port", 0, "Port to listen on")
 	flagSet.IntVar(&contextHint, "ctx-size", 0, "Context size for automatic parallelism estimation")
 	_ = flagSet.Bool("verbose", false, "Enable debug logging")
 	flagSet.Parse(args)
+
+	if *visionProvider != "" || *visionLedger != "" {
+		if *visionProvider != "terra" || modelName != "" || port < 1 || port > 65535 || flagSet.NArg() != 0 {
+			return errors.New("expected --vision-provider terra --vision-ledger DIR --port PORT without a local model")
+		}
+		return serveTerra(port, *visionLedger)
+	}
 
 	worker, err := mlxthread.Start("mlxrunner", func() error {
 		if err := mlx.CheckInit(); err != nil {

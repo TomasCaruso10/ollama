@@ -1,4 +1,7 @@
 # Motor de observación e interrupción · 24/12
+
+Para sustituir Inkling por Terra en el mismo motor, ver [Terra en la sesión continua](PROVEEDOR_TERRA.md). El montaje MLX que sigue es la referencia local.
+
 El producto es la infraestructura de inferencia, no una automatización de tareas. Prueba: Inkling 2 Mini en la compilación aislada de MLX de Ollama. Canal de entrada: JPEG continuo y revisiones de instrucciones escritas. Sin audio, plantillas de resolución, macros, OCR auxiliar, herramientas de aplicaciones, terminal, ejecución de código del modelo, navegación externa ni lectura de accesibilidad. Solo eventos físicos simulados en Xvfb. Verificación posterior y fuera del modelo.
 
 Cinco familias predefinidas (cada escenario parte con la aplicación abierta):

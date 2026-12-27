@@ -455,5 +455,33 @@ def main(host, port, binary, tag, mode="plain"):
     print("Server closed.", power())
 
 
+def terra(port, runner_port, mode="motion-memory"):
+    """Attach the existing desktop bridges to an explicitly started local runner."""
+    from desktop_reactive import Bridge
+    from desktop_reserve import ReserveBridge
+    from desktop_session import VisualSession
+
+    if mode not in ("motion-memory", "reserve-dialogue"):
+        raise ValueError("unsupported Terra profile")
+    with socket.create_connection(("127.0.0.1", int(port)), timeout=20) as sock:
+        wire = Wire(sock)
+        link = VisualSession(
+            int(runner_port),
+            endpoint="converse",
+            rewind=mode == "motion-memory",
+            provider="terra",
+        )
+        wire.send("ready", backend="Terra", binary="ollama", mode=mode, effort="none")
+        if mode == "reserve-dialogue":
+            ReserveBridge(
+                wire, link, question, effort="none", chronological=True
+            ).serve()
+        else:
+            Bridge(wire, link, question, effort="none", depth=1, changes=2).serve()
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1:2] == ["--terra"]:
+        terra(*sys.argv[2:])
+    else:
+        main(*sys.argv[1:])
