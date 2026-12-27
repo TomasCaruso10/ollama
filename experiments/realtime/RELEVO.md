@@ -1,0 +1,16 @@
+# Relevo de observaciones entre motores locales
+
+Protocolo fijado antes de ejecutar la ruta de importación de MiniCPM-o.
+
+* Fuente: Inkling 2 Mini local por Ollama, razonamiento bajo. Después de la primera acción confirmada, recibe MiniCPM-o 4.5, sin TTS, con una conversación nueva por petición. No migra la KV de una arquitectura a la otra.
+* Entrada: desktop_recall, semilla 241209, seis casos, primero tres sin imágenes anteriores y luego tres con ellas; repetir en orden contrario por bloques usando semilla 241210. En cada semilla se evalúan los tres casos bajo AMBAS condiciones: A(off,241209) B(anchor,241209) C(anchor,241210) D(off,241210). No se reutilizaron para desarrollar los adaptadores. No pasar las semillas ni el plan de prueba a los adaptadores.
+* Única diferencia en la segunda decisión: observaciones anteriores con recibo; el destino recibe siempre las mismas instrucciones públicas y decisiones ya ejecutadas. Una imagen anterior no se acepta si no está confirmada por el actuador. El receptor se reinicia también sin imágenes anteriores. Al cambiar de tarea se descarta todo. La imagen actual se prepara por separado y el texto en otra operación para evitar la omisión de texto de la ruta combinada.
+* Evidencia: resultado literal, marcas del receptor, SHA-256 inicial y posterior, parche visible de origen, primera entrada física, archivo de destino exacto, conservación de los archivos fuente y cierre DONE separados. Un TYPE antes de WAIT, o una cifra ya escrita en el historial, no demuestra memoria. Una generación inválida, silencio o una orden incorrecta no se traducen ni corrigen.
+* La vista anterior se compara también por píxeles, no solo por el nombre de caso. Informar el denominador de pares idénticos por separado. Las ejecuciones sin interacción válida se cuentan para el total del laboratorio, no como prueba de recuperación del código.
+* Si el receptor no entiende la tarea, no se cambia el protocolo ni se corrige su texto. Reportar un resultado negativo como tal. Sin cambios en MiniCPM-o, ni credenciales, ni API externa, ni automatización de aplicaciones.
+
+## Ventanas MLX y regreso
+
+Antes de ensayar la nueva compilación: se repite el diseño con semillas 241211 (A/B) y 241212 (C/D). Cambian las fronteras: MLX (primera propuesta), MiniCPM-o (segunda), MLX (tercera y posteriores). Mandan las acciones confirmadas del mismo pedido, no su significado ni su acierto. No se reintenta una orden inválida con otro motor. El mismo plan sirve para las dos ramas. Sin historial visual anterior la pantalla actual, el texto y las acciones físicas ya realizadas siguen disponibles. Se espera transferencia sólo si la primera acción fue WAIT y la referencia ya no era visible. Se separan recuperación en la primera entrada, persistencia exacta del archivo, conservación de fuentes y cierre DONE.
+
+El control de un cuadro de aviso frente a cuatro cruza duraciones usando idénticas semillas y el mismo binario (813101, orden original → invertido; 813102, invertido → original). Cada lote mantiene una condición sin señal. Se comparan hashes completos, zona de la referencia y acciones literales por separado. No atribuir causalidad a un resultado agrupado con códigos diferentes.

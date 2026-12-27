@@ -1,0 +1,7 @@
+# Segundo control: espacio de salida
+
+El protocolo ENCARGO.md no obtuvo ningún éxito conjunto en 8 escritorios. Siete terminaron por longitud y otro devolvió una operación incompleta. Se ensaya una modificación única del protocolo de inferencia: el límite optativo del tramo no público ya existente en realtime22, 256, para permitir al modelo salir de ese tramo aunque no haya llegado espontáneamente al final. No se cambia el límite total de 512 tokens. El cierre solo interviene cuando la gramática lo permite. No se fija la secuencia de acciones, ni se introduce una respuesta por omisión ni una segunda IA. El cambio puede alterar las elecciones del mismo modelo.
+
+Repetir los mismos cuatro grupos en el mismo orden, dos distribuciones por grupo, con sufijo -cap256 en cada modo. Se conservan los presupuestos de 22 pasos y 540 s por escritorio; se cotejan los contadores registrados en la propia respuesta y las huellas de la primera imagen. Es una exploración de un fallo conocido, no una nueva prueba ciega. Comprobar primero ejecución completa, después subtareas y tiempos. Todos los fallos de salida cuentan, incluso si el archivo había quedado correcto antes. Las lecturas visibles se ingresan como en ENCARGO.md. Se conserva el grupo original A–D; usar xmasBriefE–H en el mismo orden para esta segunda prueba.
+
+Para auditar, desde experiments/realtime: `python3 desktop_brief_delta.py ../../build/lab/xmas`.
